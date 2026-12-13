@@ -25,8 +25,8 @@ const estimatedInitialSize = 28 + displayCount * 158 + Math.max(0, displayCount 
 <PageLayout title={title} description={description}>
   <TopLayout>
     <div class="animate">
-      <h1 class="text-3xl font-semibold text-foreground mt-2">{title}</h1>
-      <div class="mt-1">{description}</div>
+      <h1 class="text-4xl sm:text-5xl font-medium tracking-tight text-foreground mt-2" style="-webkit-text-stroke: 0.01em currentColor">{title} <em class="accent-serif text-foreground/85" style="-webkit-text-stroke: 0" lang="en">Blog</em></h1>
+      <div class="mt-3 text-muted-foreground">{description}</div>
     </div>
   </TopLayout>
   <BottomLayout>

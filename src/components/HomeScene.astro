@@ -1,0 +1,308 @@
+---
+type Props = {
+  choices: { href: string; label: string; count: number }[]
+}
+
+const { choices } = Astro.props
+---
+
+<div class="stage" data-home-scene>
+  <canvas aria-hidden="true"></canvas>
+  <nav class="choices" aria-label="글 종류 선택">
+    {choices.map((choice) => (
+      <a href={choice.href} class="choice">
+        <span class="choice-dot" aria-hidden="true"></span>
+        <span>{choice.label}</span>
+        <span class="choice-count">{choice.count}</span>
+      </a>
+    ))}
+  </nav>
+</div>
+
+<style>
+  .stage { position: relative; flex: 1; min-height: 340px; display: flex; flex-direction: column; align-items: center; }
+  canvas { position: absolute; inset: -32px 0 0; width: 100%; height: calc(100% + 32px); display: block; mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent); }
+  .choices { position: relative; z-index: 1; display: flex; justify-content: center; gap: 10px; width: 100%; padding: 0 20px; }
+  .choice { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid oklch(var(--border)); background: oklch(var(--card) / 0.9); color: oklch(var(--foreground)); font-size: 15px; font-weight: 500; white-space: nowrap; transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease; }
+  .choice:hover, .choice:focus-visible, .choice.is-active { border-color: oklch(var(--brand)); }
+  .choice-dot { width: 6px; height: 6px; border-radius: 50%; background: oklch(var(--brand)); }
+  .choice-count { color: oklch(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+
+  /* Set by the script once the shapes are on screen: links become tags pinned to their shape. */
+  .choices.is-floating { position: absolute; inset: -32px 0 0; max-width: none; padding: 0; display: block; pointer-events: none; }
+  .choices.is-floating .choice { position: absolute; left: 0; top: 0; min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 14px; pointer-events: auto; background: oklch(var(--muted) / 0.92); color: oklch(var(--foreground)); border-color: oklch(var(--border)); backdrop-filter: blur(6px); }
+  .choices.is-floating .choice-count { color: oklch(var(--muted-foreground)); opacity: 1; }
+  .choices.is-floating .choice:is(:hover, :focus-visible, .is-active) { border-color: oklch(var(--brand)); background: oklch(var(--accent)); }
+  @media (max-width: 767px) {
+    canvas { top: 24px; height: calc(100% - 24px); }
+  }
+</style>
+
+<script>
+  import {
+    AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight,
+    DoubleSide, EdgesGeometry, IcosahedronGeometry, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments,
+    Mesh, MeshLambertMaterial, OctahedronGeometry, OrthographicCamera, PlaneGeometry, Raycaster, Scene,
+    ShaderMaterial, Sprite, SpriteMaterial, TetrahedronGeometry, Vector2, Vector3, WebGLRenderer,
+  } from "three"
+
+  const PINK = new Color(0xd9336f)
+  const RING_PERIOD = 5.2
+  const RING_TRAVEL = 3.4
+  const RING_REACH = 17
+
+  function init(stage: HTMLElement) {
+    const canvas = stage.querySelector("canvas")
+    const nav = stage.querySelector<HTMLElement>(".choices")
+    const links = [...stage.querySelectorAll<HTMLAnchorElement>(".choice")]
+    if (!canvas || !nav || links.length < 2) return
+
+    let renderer: WebGLRenderer
+    try {
+      renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+    } catch {
+      return // no WebGL: the plain links stay as they are
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const wide = window.matchMedia("(min-width: 768px)")
+    const line = new Color()
+    const scene = new Scene()
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+    camera.position.set(10, 8.2, 10)
+    camera.lookAt(0, 0, 0)
+    scene.add(new AmbientLight(0xffffff, 1.1))
+    const sun = new DirectionalLight(0xffffff, 2.6)
+    sun.position.set(-3, 9, 2)
+    scene.add(sun)
+
+    // Floor: faint grid that fades with distance, plus the travelling ring.
+    const floorUniforms = {
+      uLine: { value: line },
+      uPink: { value: PINK },
+      uCenter: { value: new Vector2() },
+      uR: { value: 0 },
+      uA: { value: 0 },
+      uBase: { value: 0.04 },
+    }
+    const floor = new Mesh(
+      new PlaneGeometry(60, 60),
+      new ShaderMaterial({
+        uniforms: floorUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `varying vec2 vP; void main() { vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform vec3 uLine; uniform vec3 uPink; uniform vec2 uCenter; uniform float uR; uniform float uA; uniform float uBase;
+          varying vec2 vP;
+          void main() {
+            vec2 f = abs(fract(vP - 0.5) - 0.5) / fwidth(vP);
+            float grid = 1.0 - min(min(f.x, f.y), 1.0);
+            float base = grid * smoothstep(13.0, 2.0, length(vP)) * uBase;
+            float d = length(vP - uCenter);
+            float band = exp(-pow((d - uR) / 0.11, 2.0));
+            float halo = exp(-pow((d - uR) / 1.1, 2.0));
+            float bloom = exp(-pow((d - uR) / 4.2, 2.0));
+            float front = mix(0.28, 1.0, smoothstep(-0.9, 0.9, dot(normalize(vP - uCenter + 0.0001), vec2(0.7071))));
+            float ring = uA * front * (band * 0.9 + halo * (0.26 + 0.42 * grid) + bloom * (0.13 + 0.18 * grid));
+            // A resting orbit so the floor keeps some pink light between pulses.
+            float rest = length(vP) - 8.2;
+            ring += front * (exp(-pow(rest / 0.06, 2.0)) * 0.16 + exp(-pow(rest / 1.8, 2.0)) * (0.06 + 0.18 * grid));
+            ring *= smoothstep(17.0, 7.0, length(vP));
+            float a = clamp(base + ring, 0.0, 1.0);
+            gl_FragColor = vec4((uLine * base + uPink * ring) / max(base + ring, 0.0001), a);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    )
+    floor.rotation.x = -Math.PI / 2
+    scene.add(floor)
+
+    // Dashed zones on the floor.
+    const dash = new LineDashedMaterial({ color: line, transparent: true, opacity: 0.13, dashSize: 0.22, gapSize: 0.2 })
+    for (const [x0, z0, x1, z1] of [[-6.5, -2.5, -0.5, 4.5], [0.5, -5.5, 5.5, -0.5], [-1.5, 5.5, 5.5, 9.5]]) {
+      const loop = new LineLoop(new BufferGeometry().setFromPoints([
+        new Vector3(x0, 0, z0), new Vector3(x1, 0, z0), new Vector3(x1, 0, z1), new Vector3(x0, 0, z1), new Vector3(x0, 0, z0),
+      ]), dash)
+      loop.computeLineDistances()
+      scene.add(loop)
+    }
+
+    // Background wireframes. [geometry, x, y, z]
+    const hex = new CylinderGeometry(0.62, 0.62, 1.05, 6)
+    const cube = new BoxGeometry(0.9, 0.9, 0.9)
+    const ghostDefs: [BufferGeometry, number, number, number][] = [
+      [hex, -7.2, 0.53, -3.6], [hex, -5.2, 0.53, -5.2], [hex, -3.0, 0.53, -6.4], [hex, -8.6, 0.53, -1.0],
+      [hex, -4.2, 0.53, -3.2], [hex, -1.6, 0.53, -3.6],
+      [new TetrahedronGeometry(1.1), 6.6, 0.9, -6.2], [new IcosahedronGeometry(0.85, 0), 7.4, 0.85, 0.4],
+      [cube, 1.6, 0.45, 6.6], [cube, -3.4, 0.45, 7.6], [cube, 6.6, 0.45, 4.6],
+    ]
+    const ghosts = ghostDefs.map(([geometry, x, y, z]) => {
+      const material = new LineBasicMaterial({ transparent: true, depthTest: false })
+      const mesh = new LineSegments(new EdgesGeometry(geometry), material)
+      mesh.position.set(x, y, z)
+      scene.add(mesh)
+      return { mesh, material, dist: Math.hypot(x, z) }
+    })
+
+    const glowCanvas = document.createElement("canvas")
+    glowCanvas.width = glowCanvas.height = 128
+    const ctx = glowCanvas.getContext("2d")!
+    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+    gradient.addColorStop(0, "rgba(224,40,112,0.75)")
+    gradient.addColorStop(0.45, "rgba(224,40,112,0.2)")
+    gradient.addColorStop(1, "rgba(224,40,112,0)")
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 128, 128)
+    const glowTexture = new CanvasTexture(glowCanvas)
+
+    // The two choices: a slab for the blog, a floating gem for projects.
+    const picks = [
+      { geometry: new BoxGeometry(3.1, 1.25, 3.1) as BufferGeometry, x: -2.7, y: 0.63, z: 2.7, top: 2.0, spin: 0 },
+      { geometry: new OctahedronGeometry(1.35) as BufferGeometry, x: 2.9, y: 2.0, z: -2.9, top: 3.6, spin: 0.35 },
+    ].map((def, index) => {
+      const fillMaterial = new MeshLambertMaterial({ color: PINK, emissive: PINK, emissiveIntensity: 0.12, transparent: true, depthWrite: false, side: DoubleSide })
+      const fill = new Mesh(def.geometry, fillMaterial)
+      const edgeMaterial = new LineBasicMaterial({ transparent: true, depthTest: false })
+      const edges = new LineSegments(new EdgesGeometry(def.geometry), edgeMaterial)
+      const glowMaterial = new SpriteMaterial({ map: glowTexture, transparent: true, depthTest: false, depthWrite: false })
+      const glow = new Sprite(glowMaterial)
+      glow.scale.setScalar(7.5)
+      glow.renderOrder = -1
+      fill.add(edges)
+      fill.position.set(def.x, def.y, def.z)
+      glow.position.copy(fill.position)
+      fill.userData.index = index
+      scene.add(glow, fill)
+      return { ...def, fill, fillMaterial, edgeMaterial, glowMaterial, heat: 0, link: links[index] }
+    })
+
+    let hovered = -1
+    let width = 0
+    let height = 0
+    const anchor = new Vector3()
+
+    function placeLinks() {
+      nav!.classList.toggle("is-floating", wide.matches)
+      for (const pick of picks) {
+        if (!wide.matches) {
+          pick.link.style.transform = ""
+          continue
+        }
+        anchor.set(pick.x, pick.top, pick.z).project(camera)
+        const x = (anchor.x * 0.5 + 0.5) * width
+        const y = (-anchor.y * 0.5 + 0.5) * height
+        pick.link.style.transform = `translate(calc(${x.toFixed(1)}px - 50%), calc(${y.toFixed(1)}px - 100% - 14px))`
+      }
+    }
+
+    function resize() {
+      width = canvas!.clientWidth
+      height = canvas!.clientHeight
+      if (!width || !height) return
+      renderer.setSize(width, height, false)
+      const aspect = width / height
+      // Keep both choices in frame on narrow screens, and the whole floor on wide ones.
+      const halfHeight = Math.max(5.7, 6.5 / aspect)
+      camera.left = -halfHeight * aspect
+      camera.right = halfHeight * aspect
+      camera.top = halfHeight + 1.1
+      camera.bottom = -halfHeight + 1.1
+      camera.updateProjectionMatrix()
+      placeLinks()
+      if (reduced.matches) draw(0)
+    }
+
+    const start = performance.now()
+    let last = start
+    function draw(now: number) {
+      const still = reduced.matches
+      const t = still ? 2.1 : (now - start) / 1000
+      const dt = still ? 1 : Math.min((now - last) / 1000, 0.1)
+      last = now
+
+      const phase = (t % RING_PERIOD) / RING_TRAVEL
+      const travel = Math.min(phase, 1)
+      const radius = (1 - Math.pow(1 - travel, 2.2)) * RING_REACH
+      const ringAlpha = phase < 1 ? Math.sin(Math.PI * Math.pow(travel, 0.6)) : 0
+      const source = hovered >= 0 ? picks[hovered] : null
+      floorUniforms.uCenter.value.set(source ? source.x : 0, source ? source.z : 0)
+      floorUniforms.uR.value = radius
+      floorUniforms.uA.value = ringAlpha * 0.85
+
+      const intro = still ? 9 : t
+      for (const ghost of ghosts) {
+        const dist = source ? Math.hypot(ghost.mesh.position.x - source.x, ghost.mesh.position.z - source.z) : ghost.dist
+        const lit = Math.max(Math.exp(-Math.pow((dist - radius) / 1.3, 2)) * ringAlpha, Math.exp(-Math.pow((ghost.dist - 8.2) / 1.6, 2)) * 0.3)
+        const shown = Math.min(Math.max((intro - 0.25 - ghost.dist * 0.07) / 0.9, 0), 1)
+        ghost.material.color.lerpColors(line, PINK, lit)
+        ghost.material.opacity = (0.22 + lit * 0.7) * shown
+      }
+      for (const [index, pick] of picks.entries()) {
+        const target = hovered === index ? 1 : 0
+        pick.heat += (target - pick.heat) * (still ? 1 : 1 - Math.exp(-dt * 9))
+        const shown = Math.min(Math.max((intro - index * 0.18) / 0.9, 0), 1)
+        const breath = 0.5 + 0.5 * Math.sin(t * 1.3 + index * 2.1)
+        pick.fillMaterial.opacity = (0.04 + breath * 0.05 + pick.heat * 0.56) * shown
+        pick.edgeMaterial.color.copy(PINK).lerp(line, pick.heat * 0.35)
+        pick.edgeMaterial.opacity = (0.6 + pick.heat * 0.4) * shown
+        pick.glowMaterial.opacity = (0.3 + breath * 0.12 + pick.heat * 0.5) * shown
+        pick.fill.position.y = pick.y + (pick.spin ? Math.sin(t * 1.1) * 0.14 : 0) + pick.heat * 0.12
+        pick.fill.rotation.y = pick.spin * t
+      }
+      renderer.render(scene, camera)
+      if (!still) frame = requestAnimationFrame(draw)
+    }
+
+    function setHovered(index: number) {
+      if (index === hovered) return
+      hovered = index
+      links.forEach((link, i) => link.classList.toggle("is-active", i === index))
+      canvas!.style.cursor = index >= 0 ? "pointer" : ""
+      if (reduced.matches) draw(0)
+    }
+
+    const raycaster = new Raycaster()
+    const pointer = new Vector2()
+    function pickAt(event: PointerEvent | MouseEvent) {
+      const rect = canvas!.getBoundingClientRect()
+      pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
+      raycaster.setFromCamera(pointer, camera)
+      const hit = raycaster.intersectObjects(picks.map((pick) => pick.fill), false)[0]
+      return hit ? (hit.object.userData.index as number) : -1
+    }
+    canvas.addEventListener("pointermove", (event) => setHovered(pickAt(event)))
+    canvas.addEventListener("pointerleave", () => setHovered(-1))
+    canvas.addEventListener("click", (event) => {
+      const index = pickAt(event)
+      if (index >= 0) links[index].click()
+    })
+    links.forEach((link, index) => {
+      link.addEventListener("pointerenter", () => setHovered(index))
+      link.addEventListener("pointerleave", () => setHovered(-1))
+      link.addEventListener("focus", () => setHovered(index))
+      link.addEventListener("blur", () => setHovered(-1))
+    })
+
+    function applyTheme() {
+      line.set(document.documentElement.classList.contains("dark") ? 0xecdcd8 : 0x1f1815)
+      floorUniforms.uBase.value = document.documentElement.classList.contains("dark") ? 0.04 : 0.12
+      if (reduced.matches) draw(0)
+    }
+    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    new ResizeObserver(resize).observe(canvas)
+    wide.addEventListener("change", placeLinks)
+    reduced.addEventListener("change", () => {
+      cancelAnimationFrame(frame)
+      draw(performance.now())
+    })
+
+    let frame = 0
+    applyTheme()
+    resize()
+    if (!reduced.matches) frame = requestAnimationFrame(draw)
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-home-scene]").forEach(init)
+</script>

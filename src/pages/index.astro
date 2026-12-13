@@ -1,31 +1,64 @@
 ---
 import { getCollection } from "astro:content";
 import PageLayout from "@layouts/PageLayout.astro";
-import ChaseGame from "@components/ChaseGame";
-import { SITE } from "@consts";
+import HomeScene from "@components/HomeScene.astro";
+import { SITE, BLOG, PROJECTS } from "@consts";
 
-const files = (await getCollection("blog"))
+const posts = (await getCollection("blog"))
   .filter((post) => !post.data.draft)
-  .map((post) => ({
-    id: post.id,
-    title: post.data.title,
-    summary: post.data.summary,
-    href: `/blog/${post.id}`,
-  }));
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const projects = (await getCollection("projects")).filter((project) => !project.data.draft);
+const latest = posts[0];
+const choices = [
+  { href: "/blog", label: `${BLOG.TITLE} 글`, count: posts.length },
+  { href: "/projects", label: `${PROJECTS.TITLE} 글`, count: projects.length },
+];
 ---
 
 <PageLayout title="홈" description={SITE.DESCRIPTION}>
-  <section class="landing" aria-label="Xerlock">
-    <ChaseGame files={files} client:visible />
-    <noscript><p class="landing-fallback">게임은 JavaScript를 켜면 즐길 수 있습니다. <a href="/blog">블로그</a>와 <a href="/projects">프로젝트</a>는 메뉴에서 살펴보세요.</p></noscript>
+  <section class="landing" aria-label={SITE.TITLE}>
+    <div class="landing-copy">
+      <h1 lang="en"><span class="line"><span>Build it, break it,</span></span><span class="line"><span><em class="accent-serif">write</em> it down</span></span></h1>
+      <p>{SITE.DESCRIPTION}<br />아래에서 읽고 싶은 글의 종류를 골라 주세요.</p>
+      <svg class="landing-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v12M3.5 9.5 8 14l4.5-4.5" /></svg>
+    </div>
+    <HomeScene choices={choices} />
+    <div class="landing-foot">
+      {latest && <a href={`/blog/${latest.id}`} class="landing-latest"><span>최근 글</span>{latest.data.title}</a>}
+      <a href="/search" class="landing-search">
+        <span class="landing-disc"><svg aria-hidden="true" class="size-3.5 stroke-current"><use href="/ui.svg#search"></use></svg></span>
+        검색으로 찾기
+      </a>
+    </div>
   </section>
 </PageLayout>
 
 <style>
-  .landing { width: 100%; max-width: 1040px; margin: auto; padding: 96px 24px 24px; min-height: calc(100svh - 184px); display: flex; flex-direction: column; justify-content: center; }
-  .landing-fallback { margin-top: 12px; text-align: center; font-size: 13px; }
-  .landing-fallback a { text-decoration: underline; }
-  @media (max-width: 600px) {
-    .landing { padding: 88px 20px 20px; }
+  .landing { position: relative; width: 100%; min-height: 100svh; padding: 112px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .landing-copy { position: relative; z-index: 1; padding: 0 24px; text-align: center; color: oklch(var(--muted-foreground)); }
+  .landing-copy h1 { font-size: clamp(2.4rem, 4.9vw, 4.1rem); line-height: 1.08; font-weight: 500; letter-spacing: -0.028em; color: oklch(var(--foreground)); -webkit-text-stroke: 0.01em currentColor; }
+  .landing-copy h1 em { font-size: 1.06em; -webkit-text-stroke: 0; }
+  /* Each headline line rises out of its own clip, one after the other. */
+  .landing-copy .line { display: block; overflow: hidden; padding-bottom: 0.08em; }
+  .landing-copy .line > span { display: block; animation: line-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .landing-copy .line + .line > span { animation-delay: 120ms; }
+  .landing-copy p, .landing-arrow { animation: copy-fade 800ms ease 420ms both; }
+  @keyframes line-rise { from { transform: translateY(105%); } }
+  @keyframes copy-fade { from { opacity: 0; } }
+  .landing-copy p { margin-top: 18px; color: oklch(var(--foreground) / 0.78); font-size: clamp(0.975rem, 1.1vw, 1.0625rem); line-height: 1.6; }
+  .landing-arrow { margin: 28px auto 20px; }
+  .landing-foot { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 32px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; pointer-events: none; }
+  .landing-foot a { pointer-events: auto; }
+  .landing-latest { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: oklch(var(--foreground) / 0.85); }
+  .landing-latest span { margin-right: 10px; color: oklch(var(--muted-foreground)); }
+  .landing-latest:hover { color: oklch(var(--foreground)); text-decoration: underline; text-underline-offset: 4px; }
+  .landing-search { flex-shrink: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px 0 8px; border-radius: 999px; border: 1px solid oklch(var(--border)); background: oklch(var(--card) / 0.9); color: oklch(var(--foreground)); transition: border-color 160ms ease, background-color 160ms ease; }
+  .landing-disc { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: oklch(var(--primary)); color: oklch(var(--primary-foreground)); }
+  .landing-search:hover { border-color: oklch(var(--ring)); background: oklch(var(--accent)); }
+  @media (max-width: 767px) {
+    .landing { padding-top: 96px; }
+    .landing-arrow { margin: 20px auto 16px; }
+    .landing-foot { padding: 0 20px 20px; justify-content: center; }
+    .landing-latest { display: none; }
   }
 </style>

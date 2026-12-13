@@ -15,10 +15,8 @@ const projects = (await getCollection("projects"))
 <PageLayout title={PROJECTS.TITLE} description={PROJECTS.DESCRIPTION}>
   <TopLayout>
     <div class="animate">
-      <h1 class="text-3xl font-semibold text-foreground mt-2">
-        {PROJECTS.TITLE}
-      </h1>
-      <div class="mt-1">
+      <h1 class="text-4xl sm:text-5xl font-medium tracking-tight text-foreground mt-2" style="-webkit-text-stroke: 0.01em currentColor">{PROJECTS.TITLE} <em class="accent-serif text-foreground/85" style="-webkit-text-stroke: 0" lang="en">Projects</em></h1>
+      <div class="mt-3 text-muted-foreground">
         {PROJECTS.DESCRIPTION}
       </div>
     </div>
