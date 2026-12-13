@@ -11,7 +11,7 @@ const { name, posts, currentId } = Astro.props
 const index = posts.findIndex(post => post.id === currentId)
 ---
 
-<nav aria-label="시리즈" class="mb-4 rounded-lg border border-border bg-card px-5">
+<nav aria-label="시리즈" class="mb-4 rounded-lg border border-border bg-card px-5 dark:border-white/10">
   <details class="group/series">
     <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-md py-4 text-sm text-foreground [&::-webkit-details-marker]:hidden">
       <span class="min-w-0 break-words font-semibold">{name} 시리즈</span>

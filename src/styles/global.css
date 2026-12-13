@@ -19,6 +19,14 @@
 
   @font-face {
     font-family: "Pretendard";
+    src: url("/fonts/Pretendard-Medium.woff") format("woff");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Pretendard";
     src: url("/fonts/Pretendard-Bold.woff") format("woff");
     font-weight: 700;
     font-style: normal;
@@ -276,10 +284,11 @@ html.dark header.scrolled {
   navigation: auto;
 }
 
-/* Faint warm light at the top of every page, shared with the landing scene. */
+/* Faint light at the top of every page, shared with the landing scene. */
 main {
   background-image: radial-gradient(64rem 30rem at 72% -8rem, oklch(var(--brand) / 0.04), transparent 70%);
   background-repeat: no-repeat;
+  isolation: isolate; /* lets a page put a backdrop behind its content with z-index: -1 */
 }
 
 .accent-serif {
@@ -372,7 +381,22 @@ html.dark article :not(pre) > code {
 }
 
 .ui-card {
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+}
+
+/* Dark theme: every boxed surface is the same plain black (--card), a touch lighter than the page, with a faint white edge. */
+.dark :is(.ui-card, .ui-button, .ui-input, .ui-badge, .custom-code-wrapper) {
+  background-color: oklch(var(--card));
+  border-color: oklch(1 0 0 / 0.1);
+}
+
+.dark .custom-code-header {
+  border-color: oklch(1 0 0 / 0.1);
+}
+
+.dark :is(.ui-card, .ui-button):hover {
+  background-color: oklch(0.17 0 0);
+  border-color: oklch(1 0 0 / 0.3);
 }
 
 .ui-button,

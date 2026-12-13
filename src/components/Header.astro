@@ -14,14 +14,14 @@ import Container from "@components/Container.astro"
           <svg class="size-6 fill-current">
             <use href="/brand.svg#brand"></use>
           </svg>
-          <div>
+          <div class="accent-serif text-[1.3rem] leading-6" lang="en">
             {SITE.TITLE}
           </div>
         </a>
       </div>
 
-    <div class="buttons absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1">
-      <nav class="hidden md:flex items-center text-sm mr-2">
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+      <nav class="hidden md:flex items-center text-sm">
         {
           LINKS.filter((LINK) => LINK.HREF !== "/").map((LINK) => (
             <a href={LINK.HREF} aria-current={"/" + subpath?.[0] === LINK.HREF ? "page" : undefined} class={cn("h-9 px-3 flex items-center font-medium", "transition-colors duration-150", "/" + subpath?.[0] === LINK.HREF ? "text-foreground underline decoration-brand decoration-2 underline-offset-8" : "text-foreground/80 hover:text-foreground")}>
@@ -30,21 +30,22 @@ import Container from "@components/Container.astro"
           ))
         }
       </nav>
+    </div>
 
-      <a href="/search" aria-label={`Search blog posts and projects on ${SITE.TITLE}`} class={cn("hidden md:flex", "h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium", "bg-primary text-primary-foreground stroke-current hover:bg-primary/85", "transition-colors duration-150", "/" + subpath?.[0] === "/search" ? "pointer-events-none opacity-60" : "")}>
-        <svg class="size-4">
+    <div class="buttons absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-2">
+      <a href="/search" aria-label={`Search blog posts and projects on ${SITE.TITLE}`} class={cn("hidden md:flex", "ui-icon-button size-9 rounded-full", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border-0", "transition-colors duration-150", "/" + subpath?.[0] === "/search" ? "pointer-events-none text-foreground" : "")}>
+        <svg class="size-full">
           <use href="/ui.svg#search"></use>
         </svg>
-        검색
       </a>
 
-      <a href="/rss.xml" target="_blank" aria-label={`Rss feed for ${SITE.TITLE}`} class={cn("hidden md:flex", "ui-icon-button size-9", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border border-border", "transition-colors duration-150")}>
+      <a href="/rss.xml" target="_blank" aria-label={`Rss feed for ${SITE.TITLE}`} class={cn("hidden md:flex", "ui-icon-button size-9 rounded-full", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border-0", "transition-colors duration-150")}>
         <svg class="size-full">
           <use href="/ui.svg#rss"></use>
         </svg>
       </a>
 
-      <button id="header-theme-button" aria-label={`Toggle light and dark theme`} class={cn("hidden md:flex", "ui-icon-button size-9", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border border-border", "transition-colors duration-150")}>
+      <button id="header-theme-button" aria-label={`Toggle light and dark theme`} class={cn("hidden md:flex", "ui-icon-button size-9 rounded-full", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border-0", "transition-colors duration-150")}>
         <svg class="size-full block dark:hidden">
           <use href="/ui.svg#sun"></use>
         </svg>
@@ -53,7 +54,7 @@ import Container from "@components/Container.astro"
         </svg>
       </button>
 
-      <button id="header-drawer-button" aria-label={`Toggle drawer open and closed`} class={cn("flex md:hidden", "ui-icon-button size-9", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border border-border", "transition-colors duration-150")}>
+      <button id="header-drawer-button" aria-label={`Toggle drawer open and closed`} class={cn("flex md:hidden", "ui-icon-button size-9 rounded-full", "bg-transparent hover:bg-accent", "stroke-current hover:stroke-foreground", "border-0", "transition-colors duration-150")}>
         <svg id="drawer-open" class="size-full">
           <use href="/ui.svg#menu"></use>
         </svg>

@@ -13,7 +13,7 @@
   --border: 0.89 0.005 60;
   --input: 0.75 0.006 60;
   --ring: 0.55 0.01 40;
-  --brand: 0.56 0.22 3;
+  --brand: 0.55 0.21 262;
   --radius: 0.625rem;
   --font-body: "Pretendard", sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif KR", "Nanum Myeongjo", Batang, serif;
@@ -24,21 +24,21 @@
 }
 
 html.dark {
-  --code-background: #1e1e1e;
-  --code-header-background: #2d2d2d;
+  --code-background: oklch(0.14 0 0);
+  --code-header-background: oklch(0.17 0 0);
   --code-header-foreground: #e6edf3;
   --code-muted: #a0a0a0;
-  --background: 0.191 0.009 40;
-  --foreground: 0.97 0.006 80;
-  --card: 0.225 0.01 40;
-  --primary: 0.965 0.008 80;
-  --primary-foreground: 0.191 0.009 40;
-  --muted: 0.245 0.01 40;
-  --muted-foreground: 0.70 0.012 60;
-  --accent: 0.275 0.012 40;
-  --accent-foreground: 0.97 0.006 80;
-  --border: 0.31 0.012 40;
-  --input: 0.45 0.012 40;
-  --ring: 0.62 0.012 60;
-  --brand: 0.61 0.225 3;
+  --background: 0.115 0.004 265;
+  --foreground: 0.97 0.004 265;
+  --card: 0.14 0 0;
+  --primary: 0.965 0.004 265;
+  --primary-foreground: 0.115 0.004 265;
+  --muted: 0.2 0.011 265;
+  --muted-foreground: 0.70 0.012 265;
+  --accent: 0.235 0.013 265;
+  --accent-foreground: 0.97 0.004 265;
+  --border: 0.28 0.013 265;
+  --input: 0.42 0.013 265;
+  --ring: 0.62 0.012 265;
+  --brand: 0.65 0.19 262;
 }

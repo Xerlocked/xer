@@ -1,0 +1,778 @@
+---
+import iconSvg from "../assets/sherlock-icon.svg?raw"
+
+type Props = {
+  groups: { href: string; label: string; items: { href: string; title: string; date: string }[] }[]
+}
+
+const { groups } = Astro.props
+const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
+---
+
+<div class="stage" data-star-map data-icon={iconPath} data-selected="-1">
+  <canvas aria-hidden="true"></canvas>
+  <nav class="stars" aria-label="카테고리">
+    <button type="button" class="back">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2M6.5 3.5 2 8l4.5 4.5" /></svg>
+      처음으로
+    </button>
+    {groups.map((group) => (
+      <section class="group">
+        <a href={group.href} class="star-label">{group.label}</a>
+        <div class="panel">
+          <h2>{group.label}</h2>
+          <p class="panel-meta"><span class="panel-stat">{group.items.length}</span><span>편의 글</span><a href={group.href}>전체 보기</a></p>
+          <ol>
+            {group.items.map((item) => (
+              <li><a href={item.href} class="post-link"><span class="post-title">{item.title}</span><span class="post-date">{item.date}</span></a></li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    ))}
+    <span class="tip" aria-hidden="true"></span>
+  </nav>
+</div>
+
+<style>
+  .stage { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Without the scene (no script, no WebGL) the categories are a plain row of links. */
+  .stars { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; padding: 96px 24px; }
+  .group { display: contents; }
+  .star-label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid oklch(var(--border)); border-radius: 999px; color: oklch(var(--foreground)); font-size: 15px; white-space: nowrap; }
+  .panel, .back, .tip { display: none; }
+
+  /* With the scene running, each label is pinned next to its star. */
+  .is-live .stars { display: block; padding: 0; pointer-events: none; }
+  .is-live .star-label { position: absolute; left: 0; top: 0; min-height: 32px; padding: 0 10px; border: 0; color: oklch(var(--foreground) / 0.62); font-size: 14px; pointer-events: auto; transition: color 160ms ease; }
+  .is-live .star-label:is(:hover, :focus-visible, .is-active) { color: oklch(var(--foreground)); }
+  .is-live .tip { display: block; position: absolute; left: 0; top: 0; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: oklch(var(--card) / 0.92); border: 1px solid oklch(var(--brand) / 0.45); color: oklch(var(--foreground)); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 140ms ease; }
+  .is-live .tip.is-shown { opacity: 1; }
+
+  /* A cold wash behind an open star. */
+  .stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(26rem 22rem at 27% 50%, oklch(0.3 0.13 268 / 0.42), transparent 70%), radial-gradient(50rem 30rem at 30% -10%, oklch(0.9 0.02 265 / 0.07), transparent 70%); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
+  .stage:not([data-selected="-1"])::before { opacity: 1; }
+  :global(html:not(.dark)) .stage::before { background: radial-gradient(42rem 34rem at 27% 50%, oklch(0.8 0.09 268 / 0.35), transparent 70%); }
+  /* A soft light behind the figure's head; it goes out with the figure. */
+  .is-live::after { content: ""; position: absolute; inset: 0; background: radial-gradient(24rem 26rem at 50% 42%, oklch(0.9 0.03 265 / 0.085), transparent 70%); transition: opacity 600ms ease; pointer-events: none; animation: glow-in 2400ms ease 900ms both; }
+  .is-live:not([data-selected="-1"])::after { opacity: 0; }
+  :global(html:not(.dark)) .is-live::after { display: none; }
+  @keyframes glow-in { from { opacity: 0; } }
+  :global(.dark) .is-live :is(.tip, .group.is-open .star-label) { border-color: oklch(1 0 0 / 0.1); }
+  .is-live .group.is-open .star-label { min-height: 28px; padding: 0 12px; margin-left: 4px; border-radius: 999px; background: oklch(var(--card) / 0.92); border: 1px solid oklch(var(--brand) / 0.35); color: oklch(var(--brand)); }
+  .stage:not([data-selected="-1"]) .back { display: inline-flex; }
+  .back { position: absolute; left: 24px; top: 84px; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: 8px; color: oklch(var(--foreground) / 0.72); font-size: 14px; pointer-events: auto; }
+  .back:hover, .back:focus-visible { color: oklch(var(--foreground)); }
+
+  .group.is-open .panel { display: block; }
+  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(460px, 40vw); padding: 112px 40px 72px 24px; overflow-y: auto; pointer-events: auto; background: linear-gradient(to right, transparent, oklch(var(--background) / 0.82) 22%); mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); animation: panel-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(14px); } }
+  .panel h2 { font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; color: oklch(var(--foreground)); }
+  .panel-meta { margin-top: 18px; display: flex; align-items: baseline; gap: 10px; color: oklch(var(--muted-foreground)); font-size: 15px; }
+  .panel-stat { font-size: 2.6rem; line-height: 1; font-weight: 500; letter-spacing: -0.03em; color: oklch(var(--foreground)); font-variant-numeric: tabular-nums; }
+  .panel-meta a { margin-left: 10px; align-self: center; }
+  .panel-meta a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: oklch(0.74 0.12 270); color: oklch(0.16 0.03 270); font-size: 14px; font-weight: 500; }
+  .panel-meta a:hover { background: oklch(0.8 0.1 270); }
+  .panel li:last-child .post-link { border-bottom: 0; }
+  .panel ol { margin-top: 28px; list-style: none; border-top: 1px solid oklch(var(--border) / 0.6); }
+  .post-link { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 2px; border-bottom: 1px solid oklch(var(--border) / 0.6); color: oklch(var(--foreground) / 0.86); font-size: 15px; line-height: 1.45; transition: color 140ms ease, padding 140ms ease; }
+  .post-link:is(:hover, :focus-visible, .is-active) { color: oklch(var(--brand)); padding-left: 8px; }
+  .post-title { word-break: keep-all; }
+  .post-date { flex-shrink: 0; color: oklch(var(--muted-foreground)); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 767px) {
+    .back { left: 12px; top: 68px; }
+    .stage::before { background-image: radial-gradient(18rem 16rem at 50% 27%, oklch(0.3 0.13 268 / 0.42), transparent 70%); }
+    .is-live::after { background: radial-gradient(15rem 18rem at 50% 40%, oklch(0.9 0.03 265 / 0.085), transparent 70%); }
+    .panel { top: 44%; left: 0; width: auto; padding: 28px 20px 32px; background: linear-gradient(to bottom, transparent, oklch(var(--background) / 0.88) 28px); }
+    .panel h2 { font-size: 1.75rem; }
+    .panel ol { margin-top: 18px; }
+    .is-live .star-label { font-size: 13px; padding: 0 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel { animation: none; }
+  }
+</style>
+
+<script>
+  import {
+    AdditiveBlending, BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments, NormalBlending,
+    OrthographicCamera, Points, Scene, ShaderMaterial, WebGLRenderer,
+  } from "three"
+
+  const FIGURE = 4.7 // world height of the icon
+  const FILL = 14000
+  const EDGE = 5500
+  const BACKDROP = 900
+  const HEROES = 12 // large soft stars near the edges
+  const DOTS = 64 // dots on each trail from the figure to a star
+
+  // Zodiac constellations as stick figures, drawn by eye, not from a star catalogue: x right, y up, within -1..1.
+  // Star 0 is the brightest one, where the category star goes; lines are pairs of star numbers.
+  type Sky = { stars: number[]; lines: number[]; ends: number[]; total: number }
+  const SKIES: Sky[] = [
+    // Virgo, from Spica
+    { stars: [0, -0.55, -0.15, -0.2, -0.3, 0.1, -0.55, 0.15, -0.85, 0.3, 0, 0.3, 0.1, 0.7, 0.3, 0, 0.6, 0.1, 0.9, 0.15, 0.45, -0.75, 0.75, -0.9], lines: [0, 1, 1, 2, 2, 3, 3, 4, 2, 5, 5, 6, 5, 7, 7, 0, 7, 8, 8, 9, 0, 10, 10, 11] },
+    // Libra, from Zubeneschamali
+    { stars: [0, 0.7, -0.45, 0.1, 0.45, 0.15, -0.55, -0.75, 0.6, -0.55, 0.55, -0.85], lines: [0, 1, 0, 2, 1, 2, 1, 3, 2, 4, 4, 5] },
+    // Scorpius, from Antares
+    { stars: [-0.4, 0.25, -0.55, 0.4, -0.85, 0.6, -0.75, 0.85, -0.9, 0.3, -0.25, 0.1, 0, -0.3, 0.05, -0.6, 0.1, -0.85, 0.35, -0.95, 0.65, -0.85, 0.8, -0.6, 0.75, -0.4, 0.6, -0.3], lines: [3, 2, 2, 4, 2, 1, 1, 0, 0, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13] },
+    // Leo, from Regulus
+    { stars: [-0.5, -0.4, -0.55, -0.05, -0.35, 0.25, -0.45, 0.6, -0.75, 0.8, -0.9, 0.6, 0.45, 0.35, 0.9, -0.05, 0.45, -0.1], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 2, 6, 6, 7, 7, 8, 8, 0, 6, 8] },
+    // Gemini, from Pollux
+    { stars: [-0.75, 0.2, -0.6, 0.7, -0.25, 0.6, 0.2, 0.55, 0.65, 0.4, 0.9, 0.45, -0.15, 0, 0.25, -0.15, 0.7, -0.4, 0, -0.45, 0.5, -0.75], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 0, 6, 6, 7, 7, 8, 6, 9, 9, 10] },
+    // Taurus, from Aldebaran
+    { stars: [0, -0.1, -0.15, -0.2, -0.3, -0.35, -0.2, -0.05, -0.05, 0.15, 0.9, 0.2, 0.75, 0.75, -0.65, -0.6, -0.95, -0.5], lines: [0, 1, 1, 2, 2, 3, 3, 4, 0, 5, 4, 6, 2, 7, 7, 8] },
+    // Sagittarius (the teapot), from Kaus Australis
+    { stars: [-0.3, -0.6, -0.35, -0.15, -0.15, 0.35, 0.2, 0.1, 0.55, 0.15, 0.65, -0.25, 0.4, -0.45, -0.7, -0.25], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 0, 6, 3, 1, 3, 7, 1, 7, 0] },
+  ].map((sky) => {
+    // Running length of the lines, so points can be spread evenly along them.
+    const ends: number[] = []
+    let total = 0
+    for (let e = 0; e < sky.lines.length; e += 2) {
+      const from = sky.lines[e] * 2
+      const to = sky.lines[e + 1] * 2
+      total += Math.hypot(sky.stars[to] - sky.stars[from], sky.stars[to + 1] - sky.stars[from + 1])
+      ends.push(total)
+    }
+    return { ...sky, ends, total }
+  })
+  const GOLDEN = 2.39996
+
+  // Deterministic 0..1, so the sky is the same on every visit.
+  const hash = (n: number) => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
+    return s - Math.floor(s)
+  }
+
+  const DEPTH = 0.85 // how far the relief rises from the flat icon, in world units
+  // Points inside the icon and along its outline, in icon units (0..512), and the relief raised from it.
+  function sampleIcon(d: string) {
+    const size = 192
+    const canvas = document.createElement("canvas")
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
+    if (!ctx || !d) return null
+    const path = new Path2D(d)
+    ctx.scale(size / 512, size / 512)
+    const take = (count: number) => {
+      const alpha = ctx.getImageData(0, 0, size, size).data
+      const out: number[] = []
+      for (let tries = 0; out.length < count * 2 && tries < count * 400; tries++) {
+        const x = Math.random() * size
+        const y = Math.random() * size
+        if (alpha[(Math.floor(y) * size + Math.floor(x)) * 4 + 3] > 120) out.push((x / size) * 512, (y / size) * 512)
+      }
+      return out
+    }
+    ctx.fill(path)
+    const fill = take(FILL)
+    // The flat icon becomes a relief: height grows with the distance from the outline, like an inflated shape.
+    const mask = ctx.getImageData(0, 0, size, size).data
+    let height = new Float32Array(size * size)
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= size || y >= size ? 0 : height[y * size + x])
+    for (let i = 0; i < size * size; i++) height[i] = mask[i * 4 + 3] > 120 ? 1e3 : 0
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (height[y * size + x]) height[y * size + x] = Math.min(height[y * size + x], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.41, at(x + 1, y - 1) + 1.41)
+    }
+    for (let y = size - 1; y >= 0; y--) for (let x = size - 1; x >= 0; x--) {
+      if (height[y * size + x]) height[y * size + x] = Math.min(height[y * size + x], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.41, at(x - 1, y + 1) + 1.41)
+    }
+    const cap = size * 0.21
+    for (let i = 0; i < size * size; i++) height[i] = DEPTH * Math.sqrt(Math.min(height[i], cap) / cap)
+    for (let pass = 0; pass < 5; pass++) {
+      const soft = new Float32Array(size * size)
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        soft[y * size + x] = (at(x, y) * 2 + at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / 6
+      }
+      height = soft
+    }
+    const step = FIGURE / size // world units per pixel
+    // Height and surface normal under an icon point.
+    const out = new Float32Array(4) // reused, so 20k lookups leave no garbage
+    const surface = (px: number, py: number) => {
+      const x = Math.floor((px / 512) * size)
+      const y = Math.floor((py / 512) * size)
+      const nx = -(at(x + 1, y) - at(x - 1, y)) / (2 * step)
+      const ny = (at(x, y + 1) - at(x, y - 1)) / (2 * step)
+      const length = Math.hypot(nx, ny, 1)
+      out[0] = at(x, y)
+      out[1] = nx / length
+      out[2] = ny / length
+      out[3] = 1 / length
+      return out
+    }
+    ctx.clearRect(0, 0, 512, 512)
+    ctx.lineWidth = 7
+    ctx.stroke(path)
+    const edge = take(EDGE)
+    return fill.length && edge.length ? { fill, edge, surface } : null
+  }
+
+  function init(stage: HTMLElement) {
+    const canvas = stage.querySelector("canvas")
+    const tip = stage.querySelector<HTMLElement>(".tip")
+    const sections = [...stage.querySelectorAll<HTMLElement>(".group")]
+    const icon = sampleIcon(stage.dataset.icon ?? "")
+    if (!canvas || !tip || !sections.length || !icon) return
+
+    let renderer: WebGLRenderer
+    try {
+      renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true })
+    } catch {
+      return // no WebGL: the plain links stay as they are
+    }
+    const dpr = Math.min(window.devicePixelRatio, 1.5) // soft points gain nothing from more pixels
+    renderer.setPixelRatio(dpr)
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const wide = window.matchMedia("(min-width: 768px)")
+    const scene = new Scene()
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+    camera.position.z = 20
+    const ink = new Color()
+    const accent = new Color()
+
+    // --- Dust: the figure and the far stars, one draw call. ---
+    const body = FILL + EDGE
+    const total = body + BACKDROP
+    const target = new Float32Array(total * 3)
+    const origin = new Float32Array(total * 3)
+    const seed = new Float32Array(total * 4) // random, size, layer (0 figure, 1 far star), delay or depth
+    const tint = new Float32Array(total)
+    const normal = new Float32Array(total * 3) // zero for points that are not on the relief
+    for (let i = 0; i < total; i++) {
+      const r = Math.random()
+      if (i < body) {
+        const isEdge = i >= FILL
+        const px = (isEdge ? icon.edge[(i - FILL) * 2] : icon.fill[i * 2]) ?? 256
+        const py = (isEdge ? icon.edge[(i - FILL) * 2 + 1] : icon.fill[i * 2 + 1]) ?? 256
+        // The bust does not end on a cut: towards the bottom the points drift apart.
+        const loose = Math.pow(Math.max(0, (py - 385) / 127), 1.6)
+        target[i * 3] = (px / 512 - 0.5) * FIGURE + (Math.random() - 0.5) * loose * 1.5
+        target[i * 3 + 1] = (0.5 - py / 512) * FIGURE - Math.random() * loose * 0.9
+        // Most points sit on the front of the relief, some on its back, so it holds up when it turns.
+        const at = icon.surface(px, py)
+        const lift = at[0]
+        const back = !isEdge && Math.random() < 0.22
+        target[i * 3 + 2] = (back ? -lift : lift) + (Math.random() - 0.5) * 0.03
+        normal[i * 3] = at[1]
+        normal[i * 3 + 1] = at[2]
+        normal[i * 3 + 2] = back ? -at[3] : at[3]
+        // Starts as a loose cloud around the head.
+        const angle = Math.random() * Math.PI * 2
+        const radius = Math.pow(Math.random(), 1.4) * 2.6
+        origin[i * 3] = 0.3 + Math.cos(angle) * radius * 0.8
+        origin[i * 3 + 1] = 1.05 + Math.sin(angle) * radius
+        origin[i * 3 + 2] = (Math.random() - 0.5) * 2
+        seed[i * 4 + 1] = (isEdge ? 1.9 + r * 1.6 : 0.9 + r * r * r * 3.2) * (1 - 0.5 * Math.min(loose, 1))
+        seed[i * 4 + 2] = 0
+        seed[i * 4 + 3] = Math.random()
+        // The hat reads a touch blue, like cold light from above.
+        tint[i] = py < 190 && Math.random() < 0.55 ? 0.75 : Math.random() < 0.04 ? 1 : 0
+      } else {
+        const hero = i - body < HEROES
+        const big = hero || Math.random() < 0.16
+        const side = (i - body) % 2 ? 1 : -1
+        target[i * 3] = origin[i * 3] = hero ? side * (4.4 + Math.random() * 2.2) : (Math.random() - 0.5) * 30
+        target[i * 3 + 1] = origin[i * 3 + 1] = hero ? (Math.random() - 0.5) * 8.5 : (Math.random() - 0.5) * 18
+        target[i * 3 + 2] = origin[i * 3 + 2] = -2
+        seed[i * 4 + 1] = hero ? 40 + r * 50 : big ? 12 + r * 16 : 1.2 + r * r * 3.4
+        seed[i * 4 + 2] = 1
+        seed[i * 4 + 3] = 0.25 + Math.random() * 0.6
+        tint[i] = Math.random() < (hero ? 0.75 : big ? 0.35 : 0.1) ? 1 : Math.random() < 0.12 ? -1 : 0
+      }
+      seed[i * 4] = r
+    }
+    const dustGeometry = new BufferGeometry()
+    dustGeometry.setAttribute("position", new BufferAttribute(target, 3))
+    dustGeometry.setAttribute("aStart", new BufferAttribute(origin, 3))
+    dustGeometry.setAttribute("aSeed", new BufferAttribute(seed, 4))
+    dustGeometry.setAttribute("aTint", new BufferAttribute(tint, 1))
+    dustGeometry.setAttribute("aNormal", new BufferAttribute(normal, 3))
+    const dustUniforms = {
+      uTime: { value: 0 }, uForm: { value: 0 }, uDim: { value: 1 }, uYaw: { value: 0 }, uPx: { value: dpr },
+      uFig: { value: 1 }, uFigY: { value: 0 }, uCam: { value: [0, 0] }, uInk: { value: ink }, uAccent: { value: accent }, uFar: { value: 1 }, uGain: { value: 1 }, uZoom: { value: 1 },
+    }
+    const dustMaterial = new ShaderMaterial({
+      uniforms: dustUniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+        attribute vec3 aStart; attribute vec3 aNormal; attribute vec4 aSeed; attribute float aTint;
+        uniform float uTime, uForm, uDim, uYaw, uPx, uFig, uFigY, uFar, uGain, uZoom; uniform vec2 uCam;
+        varying float vAlpha; varying float vTint; varying float vBig;
+        void main() {
+          float far = aSeed.z;
+          float f = clamp(uForm * 1.7 - aSeed.w * 0.7, 0.0, 1.0);
+          f = mix(f * f * (3.0 - 2.0 * f), 1.0, far);
+          vec3 p = mix(aStart, position, f);
+          float t = uTime * 0.4 + aSeed.x * 6.2832;
+          p += (1.0 - far) * vec3(sin(t * 1.3 + p.y * 2.0), cos(t + p.x * 2.0), sin(t * 0.7)) * (0.03 + 0.16 * (1.0 - f));
+          // The figure turns a little; far stars lag behind the camera for depth.
+          float c = cos(uYaw), s = sin(uYaw);
+          vec3 fig = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) * uFig + vec3(0.0, uFigY, 0.0);
+          p = mix(fig, p + vec3(uCam * aSeed.w, 0.0), far);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          float twinkle = 0.62 + 0.38 * sin(uTime * (0.5 + aSeed.x * 1.9) + aSeed.x * 40.0);
+          // Far stars swell a little as the camera comes close, like lights going out of focus.
+          gl_PointSize = aSeed.y * uPx * mix(uFig, mix(1.0, uZoom, 0.7), far) * (0.85 + 0.3 * twinkle);
+          float weight = clamp(aSeed.y / 2.1, 0.7, 1.0); // small points are dimmer
+          // The relief is lit from the upper left front; the lights stay put while the figure turns.
+          vec3 n = vec3(aNormal.x * c + aNormal.z * s, aNormal.y, aNormal.z * c - aNormal.x * s);
+          // A key light, a weak fill from the other side, and a rim.
+          float lit = 0.16 + 1.7 * pow(max(dot(n, normalize(vec3(-0.68, 0.58, 0.45))), 0.0), 1.5) + 0.38 * max(dot(n, normalize(vec3(0.6, 0.1, 0.75))), 0.0) + 0.45 * pow(1.0 - abs(n.z), 3.0);
+          weight *= lit * mix(0.25, 1.0, step(0.0, n.z));
+          vAlpha = mix(min(twinkle * uDim * (0.3 + 0.7 * f) * weight * uGain, 1.0), mix(twinkle, 1.0, 0.5) * mix(0.85, 0.8 * uFar, step(40.0, aSeed.y)) * mix(1.0, uFar, step(10.0, aSeed.y)), far);
+          vTint = aTint;
+          vBig = far * step(10.0, aSeed.y);
+        }`,
+      fragmentShader: `
+        uniform vec3 uInk, uAccent; varying float vAlpha; varying float vTint; varying float vBig;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float a = smoothstep(1.0, 0.1, d);
+          float bloom = (exp(-d * d * 9.0) * 0.5 + smoothstep(0.2, 0.05, d)) * smoothstep(1.0, 0.7, d);
+          vec3 tinted = vTint < 0.0 ? uInk * vec3(1.0, 0.84, 0.66) : mix(uInk, uAccent, vTint * (1.0 - vBig * smoothstep(0.2, 0.05, d) * 0.7));
+          gl_FragColor = vec4(tinted, mix(a * a, bloom, vBig) * vAlpha);
+          #include <colorspace_fragment>
+        }`,
+    })
+    scene.add(new Points(dustGeometry, dustMaterial))
+
+    // --- Stars: categories, their posts, and the dotted trails. Few enough to place on the CPU. ---
+    type Star = {
+      kind: "category" | "post" | "dot" | "spark"
+      group: number; k: number; link?: HTMLAnchorElement
+      x: number; y: number; px: number; py: number; reach: number; heat: number
+    }
+    type Group = { section: HTMLElement; star: Star; posts: Star[]; x: number; y: number; open: number; weight: number; bend: number; look: string }
+    const stars: Star[] = []
+    const make = (kind: Star["kind"], group: number, k: number, link?: HTMLAnchorElement): Star => {
+      const star = { kind, group, k, link, x: 0, y: 0, px: 0, py: 0, reach: 0, heat: 0 }
+      stars.push(star)
+      return star
+    }
+    const most = Math.max(...sections.map((section) => section.querySelectorAll(".post-link").length), 1)
+    const groups: Group[] = []
+    sections.forEach((section, g) => {
+      const label = section.querySelector<HTMLAnchorElement>(".star-label")
+      if (!label) return
+      const links = [...section.querySelectorAll<HTMLAnchorElement>(".post-link")]
+      for (let k = 0; k < DOTS; k++) make("dot", groups.length, k)
+      const posts = links.map((link, k) => make("post", groups.length, k, link))
+      const star = make("category", groups.length, 0, label)
+      label.style.fontSize = `${(13 + 3 * Math.sqrt(links.length / most)).toFixed(1)}px`
+      groups.push({ section, star, posts, x: 0, y: 0, open: 0, weight: Math.sqrt(links.length / most), bend: hash(g + 5) - 0.5, look: "" })
+    })
+    make("spark", -1, 0)
+
+    const starPosition = new Float32Array(stars.length * 3)
+    const starLook = new Float32Array(stars.length * 4) // size px, alpha, blue, ring
+    const starGeometry = new BufferGeometry()
+    starGeometry.setAttribute("position", new BufferAttribute(starPosition, 3))
+    starGeometry.setAttribute("aLook", new BufferAttribute(starLook, 4))
+    const starMaterial = new ShaderMaterial({
+      uniforms: { uPx: { value: dpr }, uInk: { value: ink }, uAccent: { value: accent } },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+        attribute vec4 aLook; uniform float uPx;
+        varying vec4 vLook;
+        void main() {
+          vLook = aLook;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aLook.x * uPx;
+        }`,
+      fragmentShader: `
+        uniform vec3 uInk, uAccent; uniform float uPx; varying vec4 vLook;
+        void main() {
+          vec2 q = (gl_PointCoord - 0.5) * 2.0;
+          float d = length(q);
+          float px = 2.0 / (vLook.x * uPx); // one device pixel in sprite units
+          // Core and glow are sized in pixels, so a big sprite only adds room for its orbits.
+          float r = d / (px * uPx);
+          float isRing = vLook.w; // 1 for a category star
+          float c = mix(vLook.x * 0.1, 3.0 + vLook.x * 0.022 + 2.5 * clamp(vLook.y - 1.0, 0.0, 1.0), isRing);
+          float core = smoothstep(c + 0.8, c * 0.45, r);
+          float halo = exp(-r * r / (c * c * 5.0)) * 0.6 + exp(-r / (c * mix(1.5, 2.1, isRing))) * mix(0.34, 0.26, isRing);
+          // Categories are bare points of light with four faint rays.
+          float rays = exp(-abs(q.x) * 30.0 - abs(q.y) * 3.2) + exp(-abs(q.y) * 30.0 - abs(q.x) * 3.2);
+          float a = (core + halo + isRing * rays * 0.3) * smoothstep(1.0, 0.82, d);
+          vec3 color = mix(uInk, uAccent, clamp(vLook.z * (1.0 - core * 0.55), 0.0, 1.0));
+          gl_FragColor = vec4(color, clamp(a, 0.0, 1.0) * min(vLook.y, 1.0));
+          #include <colorspace_fragment>
+        }`,
+    })
+    const starPoints = new Points(starGeometry, starMaterial)
+    starPoints.frustumCulled = false // the points move every frame; a bounding sphere taken once would hide them
+    scene.add(starPoints)
+
+    // Hairlines between neighbouring stars.
+    const linkPosition = new Float32Array(groups.length * 6)
+    const linkGeometry = new BufferGeometry()
+    linkGeometry.setAttribute("position", new BufferAttribute(linkPosition, 3))
+    const linkMaterial = new LineBasicMaterial({ color: ink, transparent: true, opacity: 0, depthTest: false })
+    const links = new LineSegments(linkGeometry, linkMaterial)
+    links.frustumCulled = false
+    scene.add(links)
+
+    let width = 0
+    let height = 0
+    let homeHalf = 4.3 // half the visible height when nothing is picked
+    let selected = -1
+    let hovered: Star | null = null
+    const view = { x: 0, y: 0, half: 4.3 }
+    const goal = { x: 0, y: 0, half: 4.3 }
+    const figure = { y: 0, scale: 1 }
+
+    // Stars sit on a loose ellipse around the figure, sized to the screen.
+    function layout() {
+      const aspect = width / height
+      homeHalf = Math.max(4.3, 2.75 / aspect)
+      const halfWidth = homeHalf * aspect
+      const narrow = aspect < 0.9
+      figure.scale = narrow ? 0.92 : 1
+      figure.y = narrow ? 0.9 : 0.25
+      const rx = narrow ? halfWidth * 0.76 : Math.min(halfWidth * 0.8, 6.2)
+      const ry = homeHalf * (narrow ? 0.7 : 0.68)
+      const count = groups.length
+      // Spread neighbours in the list apart on the ellipse, so the big stars are not side by side.
+      const stride = count % 3 ? 3 : count % 2 ? 2 : 1
+      groups.forEach((group, g) => {
+        const slot = (g * stride) % count
+        const angle = ((100 + (slot * 360) / count + (hash(g) - 0.5) * 16) * Math.PI) / 180
+        const stretch = narrow ? 0.9 + 0.12 * hash(g + 11) : 0.7 + 0.34 * hash(g + 11)
+        group.x = Math.cos(angle) * rx * stretch
+        group.y = figure.y - 0.35 + Math.sin(angle) * ry * stretch
+      })
+      const around = [...groups].sort((a, b) => Math.atan2(a.y - figure.y, a.x) - Math.atan2(b.y - figure.y, b.x))
+      around.forEach((group, i) => {
+        const next = around[(i + 1) % around.length]
+        // Every third neighbour link is left out, so the outline stays open.
+        const skip = i % 3 === 2
+        linkPosition.set([group.x, group.y, 0, skip ? group.x : next.x, skip ? group.y : next.y, 0], i * 6)
+      })
+      linkGeometry.attributes.position.needsUpdate = true
+      aim()
+    }
+
+    function aim() {
+      const aspect = width / height
+      if (selected < 0) {
+        goal.x = 0
+        goal.y = 0
+        goal.half = homeHalf
+        return
+      }
+      // Come close, and leave room for the list: to the right on wide screens, below on narrow ones.
+      const group = groups[selected]
+      goal.half = homeHalf * (wide.matches ? 0.52 : 0.6)
+      goal.x = group.x + (wide.matches ? goal.half * aspect * 0.46 : 0)
+      goal.y = group.y - (wide.matches ? 0 : goal.half * 0.46)
+    }
+
+    function resize() {
+      width = canvas!.clientWidth
+      height = canvas!.clientHeight
+      if (!width || !height) return
+      renderer.setSize(width, height, false)
+      layout()
+      if (reduced.matches) Object.assign(view, goal)
+      if (reduced.matches) draw(0)
+    }
+
+    // The clock adds up frame steps, each capped: after a hitch the animation carries on from where it was instead of jumping.
+    let clock = 0
+    let last = performance.now()
+    let warmup = 0
+    let warmupTime = 0
+    let frame = 0
+    const toScreenX = (x: number) => (((x - view.x) / (view.half * (width / height))) * 0.5 + 0.5) * width
+    const toScreenY = (y: number) => ((-(y - view.y) / view.half) * 0.5 + 0.5) * height
+    const fade = (t: number, from: number, length: number) => Math.min(Math.max((t - from) / length, 0), 1)
+
+    // An open star unfolds into a constellation: its posts are the stars, and dots trace the lines between them.
+    let spread = 1
+    const spot = [0, 0] // reused result of along() and place(): the frame loop allocates nothing
+    // A point a fraction f of the way along all the lines of constellation c, laid end to end.
+    function along(c: Sky, f: number) {
+      const target = f * c.total
+      let e = 0
+      while (e < c.ends.length - 1 && c.ends[e] < target) e++
+      const u = (target - (e ? c.ends[e - 1] : 0)) / (c.ends[e] - (e ? c.ends[e - 1] : 0))
+      const from = c.lines[e * 2] * 2
+      const to = c.lines[e * 2 + 1] * 2
+      spot[0] = (c.stars[from] + (c.stars[to] - c.stars[from]) * u) * spread * 0.85
+      spot[1] = (c.stars[from + 1] + (c.stars[to + 1] - c.stars[from + 1]) * u) * spread * 0.85
+    }
+    // Post k of count: the newest posts take the named stars, the rest sit along the lines.
+    function place(c: Sky, k: number, count: number) {
+      const named = c.stars.length / 2 - 1 // star 0 is the category star itself
+      if (k < named) {
+        spot[0] = c.stars[k * 2 + 2] * spread * 0.85
+        spot[1] = c.stars[k * 2 + 3] * spread * 0.85
+      } else along(c, (k - named + 0.5) / (count - named))
+    }
+
+    function draw(now: number) {
+      const still = reduced.matches
+      const gap = (now - last) / 1000
+      const dt = still ? 1 : Math.min(gap, 1 / 30)
+      last = now
+      clock += dt
+      const t = still ? 60 : clock
+      // A machine that cannot keep up in the first second gets a lighter canvas.
+      if (!still && warmup >= 0 && ++warmup > 10) {
+        warmupTime += gap
+        if (warmup === 70) {
+          if (warmupTime / 60 > 0.024 && dpr > 1) {
+            renderer.setPixelRatio(1)
+            dustUniforms.uPx.value = starMaterial.uniforms.uPx.value = 1
+            renderer.setSize(width, height, false)
+          }
+          warmup = -1
+        }
+      }
+      const ease = (rate: number) => (still ? 1 : 1 - Math.exp(-dt * rate))
+      const aspect = width / height
+
+      view.x += (goal.x - view.x) * ease(3)
+      view.y += (goal.y - view.y) * ease(3)
+      view.half += (goal.half - view.half) * ease(3)
+      camera.position.x = view.x
+      camera.position.y = view.y
+      camera.left = -view.half * aspect
+      camera.right = view.half * aspect
+      camera.top = view.half
+      camera.bottom = -view.half
+      camera.updateProjectionMatrix()
+
+      const picked = selected >= 0
+      const form = 1 - Math.pow(1 - fade(t, 0.35, 3.3), 2)
+      dustUniforms.uTime.value = t
+      dustUniforms.uForm.value = form
+      // The figure breathes; it goes dark while a star is open.
+      const breath = still ? 1 : 0.84 + 0.16 * Math.sin(t * 0.9)
+      dustUniforms.uDim.value += ((picked ? 0.0 : breath) - dustUniforms.uDim.value) * ease(4)
+      linkMaterial.opacity += ((picked || !wide.matches ? 0 : 0.2 * fade(t, 2.6, 1.2)) - linkMaterial.opacity) * ease(5)
+      // About three degrees either way: enough to see that it is a solid thing.
+      dustUniforms.uYaw.value = still ? 0 : Math.sin(t * 0.5) * 0.052
+      dustUniforms.uFig.value = figure.scale
+      dustUniforms.uFigY.value = figure.y
+      dustUniforms.uCam.value[0] = view.x
+      dustUniforms.uCam.value[1] = view.y
+      dustUniforms.uZoom.value = homeHalf / view.half
+
+      const zoom = homeHalf / view.half
+      groups.forEach((group, g) => {
+        group.open += ((selected === g ? 1 : 0) - group.open) * ease(4.5)
+      })
+      // How far the posts of an open star spread, in world units.
+      spread = goal.half * (wide.matches ? 0.8 : Math.min(0.5, aspect * 0.86))
+      stars.forEach((star, i) => {
+        let size = 0
+        let alpha = 0
+        let blue = 0
+        let ring = 0
+        star.heat += ((hovered === star ? 1 : 0) - star.heat) * ease(10)
+        if (star.kind === "spark") {
+          // One bright star leads the cloud in, then lets go.
+          star.x = 0.3 * figure.scale
+          star.y = figure.y + 1.05 * figure.scale
+          size = 84 * (1 - 0.4 * form)
+          alpha = (1 - fade(t, 0.9, 1.4)) * fade(t, 0, 0.3)
+        } else {
+          const group = groups[star.group]
+          const shown = fade(t, 1.7 + star.group * 0.13, 0.9)
+          const aside = picked && selected !== star.group ? (wide.matches ? 0.16 : 0) : 1
+          // Category stars glow slowly and unevenly: three slow waves that never line up the same way twice.
+          const phase = star.group * 1.7 + star.k * 0.9
+          const pulse = star.kind === "category"
+            ? 0.5 + 0.26 * Math.sin(t * 0.41 + phase) + 0.15 * Math.sin(t * 0.67 + phase * 2.3) + 0.09 * Math.sin(t * 0.23 + phase * 0.6)
+            : 0.5 + 0.5 * Math.sin(t * 1.1 + phase)
+          if (star.kind === "category") {
+            // Opened, it moves to its own place in the constellation.
+            const sky = SKIES[star.group % SKIES.length]
+            star.x = group.x + sky.stars[0] * spread * 0.85 * group.open
+            star.y = group.y + sky.stars[1] * spread * 0.85 * group.open
+            size = (46 + 104 * group.weight * group.weight) * (1 + 0.25 * star.heat) * (0.86 + 0.14 * pulse) + 90 * group.open * (1 - 0.5 * group.weight)
+            alpha = shown * aside * (0.62 + 0.38 * group.weight + 0.3 * star.heat + group.open) * (0.6 + 0.4 * pulse)
+            blue = Math.max(group.open * 0.4, star.heat * 0.5)
+            ring = 1
+          } else if (star.kind === "post") {
+            const count = group.posts.length
+            const along = Math.sqrt((star.k + 0.5) / count)
+            const angle = star.k * GOLDEN + group.bend * 6 + (still ? 0 : t * 0.02)
+            const radius = (0.2 + 0.5 * along) * (0.6 + 0.5 * group.weight)
+            place(SKIES[star.group % SKIES.length], star.k, count)
+            star.x = group.x + Math.cos(angle) * radius * (1 - group.open) + spot[0] * group.open
+            star.y = group.y + Math.sin(angle) * radius * (1 - group.open) + spot[1] * group.open
+            size = 8 + 3 * pulse + (38 - 20 * (star.k / group.posts.length) + 8 * hash(star.k * 3.1 + star.group)) * group.open * (wide.matches ? 1 : 0.55) + 16 * star.heat * group.open
+            alpha = shown * aside * (0.55 + 0.45 * group.open)
+            blue = 0.15 + (hash(star.k * 7.7 + star.group) < 0.3 ? 0.15 : 0.85) * group.open - 0.5 * star.heat
+          } else {
+            // A trail from the figure to the star, with a slow pulse running outwards.
+            const length = Math.hypot(group.x, group.y - figure.y) || 1
+            // The trail starts outside the figure.
+            // Dots keep an even step along the way, so a short trail is a few dots, not a solid line.
+            const from = Math.max((2.15 * figure.scale) / length, 0.3)
+            const u = from + (star.k * 0.075) / length
+            const lift = 4 * u * (1 - u) * group.bend * 1.1
+            // Opened, the same dots draw the lines of the constellation.
+            const o = group.open
+            const reach = 0.5
+            along(SKIES[star.group % SKIES.length], (star.k + 0.5) / DOTS)
+            const ox = spot[0]
+            const oy = spot[1]
+            star.x = (group.x * u - ((group.y - figure.y) / length) * lift) * (1 - o) + (group.x + ox) * o
+            star.y = (figure.y + (group.y - figure.y) * u + (group.x / length) * lift) * (1 - o) + (group.y + oy) * o
+            const run = Math.pow(Math.max(0, 1 - Math.abs(((t * 0.16 + star.group * 0.37) % 1.4) - u) * 5), 2)
+            // At home every other dot rests, which keeps the trail dotted; opened, all of them bead the chain.
+            // The trail to the biggest star is the one blue line on the home view.
+            const main = star.group === 0 ? 1 : 0
+            size = 5 + 2 * main + 2.5 * run + 3.5 * group.open * (1.2 - 0.6 * reach)
+            alpha = shown * (picked ? (selected === star.group ? 0.9 - 0.3 * reach : 0) : (star.k % 2 || u > 0.9 ? 0 : (0.55 + 0.3 * main + 0.45 * run) * Math.min(1, star.k / 8))) * fade(t, 2.2 + Math.min(u, 1) * 1.2 + star.group * 0.13, 0.5)
+            blue = Math.max(run, group.open, main)
+          }
+        }
+        star.px = toScreenX(star.x)
+        star.py = toScreenY(star.y)
+        star.reach = star.kind === "category" ? Math.max(20, size * 0.3) * (alpha > 0.5 ? 1 : 0)
+          : star.kind === "post" && groups[star.group].open > 0.6 ? 15 : 0
+        starPosition[i * 3] = star.x
+        starPosition[i * 3 + 1] = star.y
+        starLook[i * 4] = Math.min(size * (star.kind === "post" || star.kind === "dot" ? 0.6 + 0.4 * zoom : 1), 250)
+        starLook[i * 4 + 1] = alpha
+        starLook[i * 4 + 2] = blue
+        starLook[i * 4 + 3] = ring
+      })
+      starGeometry.attributes.position.needsUpdate = true
+      starGeometry.attributes.aLook.needsUpdate = true
+
+      // Labels follow their stars; they step aside once a star is open.
+      for (const group of groups) {
+        const label = group.star.link!
+        // Opened, only the picked star keeps its name.
+        const shown = picked ? (wide.matches ? group.open : 0) : fade(t, 2.1 + group.star.group * 0.13, 0.8)
+        const gap = 14 + 14 * group.weight * group.weight
+        const onLeft = picked ? false : group.x < 0
+        const place = !wide.matches
+          ? `translate(calc(${group.star.px.toFixed(1)}px - 50%), ${(group.star.py + gap - 8).toFixed(1)}px)`
+          : onLeft
+          ? `translate(calc(${(group.star.px - gap).toFixed(1)}px - 100%), calc(${group.star.py.toFixed(1)}px - 50%))`
+          : `translate(${(group.star.px + gap).toFixed(1)}px, calc(${group.star.py.toFixed(1)}px - 50%))`
+        const look = place + (shown * (0.6 + 0.4 * Math.max(group.weight, group.open))).toFixed(2)
+        // At rest nothing changes, so the page is left alone.
+        if (look === group.look) continue
+        group.look = look
+        label.style.transform = place
+        label.style.opacity = look.slice(place.length)
+        label.style.visibility = shown > 0.02 ? "visible" : "hidden"
+      }
+      if (hovered?.kind === "post") {
+        const x = Math.min(Math.max(hovered.px, 140), width - 140)
+        tip!.style.transform = `translate(calc(${x.toFixed(1)}px - 50%), calc(${hovered.py.toFixed(1)}px - 100% - 16px))`
+      }
+
+      renderer.render(scene, camera)
+      if (!still) frame = requestAnimationFrame(draw)
+    }
+
+    function setHovered(star: Star | null) {
+      if (star === hovered) return
+      hovered?.link?.classList.remove("is-active")
+      hovered = star
+      star?.link?.classList.add("is-active")
+      canvas!.style.cursor = star ? "pointer" : ""
+      tip!.classList.toggle("is-shown", star?.kind === "post")
+      if (star?.kind === "post") tip!.textContent = star.link?.querySelector(".post-title")?.textContent ?? ""
+      if (reduced.matches) draw(0)
+    }
+
+    function select(group: number) {
+      selected = group
+      stage.dataset.selected = String(group)
+      groups.forEach((entry, g) => entry.section.classList.toggle("is-open", g === group))
+      setHovered(null)
+      aim()
+      if (reduced.matches) Object.assign(view, goal)
+      if (reduced.matches) draw(0)
+    }
+
+    function starAt(event: MouseEvent) {
+      const rect = canvas!.getBoundingClientRect()
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+      let best: Star | null = null
+      let bestDistance = Infinity
+      for (const star of stars) {
+        const distance = Math.hypot(star.px - x, star.py - y)
+        if (distance < star.reach && distance < bestDistance) {
+          best = star
+          bestDistance = distance
+        }
+      }
+      return best
+    }
+    canvas.addEventListener("pointermove", (event) => setHovered(starAt(event)))
+    canvas.addEventListener("pointerleave", () => setHovered(null))
+    canvas.addEventListener("click", (event) => starAt(event)?.link?.click())
+    for (const star of stars) {
+      if (!star.link) continue
+      star.link.addEventListener("pointerenter", () => setHovered(star))
+      star.link.addEventListener("pointerleave", () => setHovered(null))
+      star.link.addEventListener("focus", () => setHovered(star))
+      star.link.addEventListener("blur", () => setHovered(null))
+      // A category opens in place; its own page is one more click away in the panel.
+      if (star.kind === "category") star.link.addEventListener("click", (event) => {
+        event.preventDefault()
+        select(star.group)
+      })
+    }
+    stage.querySelector(".back")?.addEventListener("click", () => select(-1))
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || selected < 0) return
+      const label = groups[selected].star.link
+      select(-1)
+      label?.focus()
+    })
+
+    function applyTheme() {
+      const dark = document.documentElement.classList.contains("dark")
+      ink.set(dark ? 0xeef1ff : 0x14161c)
+      accent.set(dark ? 0x5b8cff : 0x1f55d9)
+      // Light adds up on black; on paper the same points are drawn as ink.
+      dustUniforms.uFar.value = dark ? 1 : 0.3 // big soft stars read as smudges on paper
+      dustUniforms.uGain.value = dark ? 1 : 2.6 // ink does not add up the way light does
+      dustMaterial.blending = starMaterial.blending = dark ? AdditiveBlending : NormalBlending
+      dustMaterial.needsUpdate = starMaterial.needsUpdate = true
+      if (reduced.matches) draw(0)
+    }
+    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    new ResizeObserver(resize).observe(canvas)
+    wide.addEventListener("change", resize)
+    reduced.addEventListener("change", () => {
+      cancelAnimationFrame(frame)
+      draw(performance.now())
+    })
+
+    stage.classList.add("is-live")
+    applyTheme()
+    resize()
+    Object.assign(view, goal)
+    // Shaders are built and used once before the clock starts, so the intro does not open with a dropped beat.
+    renderer.compile(scene, camera)
+    renderer.render(scene, camera)
+    if (!reduced.matches) frame = requestAnimationFrame((now) => {
+      last = now
+      draw(now)
+    })
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-star-map]").forEach(init)
+</script>
