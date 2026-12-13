@@ -2,7 +2,7 @@
 import iconSvg from "../assets/sherlock-icon.svg?raw"
 
 type Props = {
-  groups: { href: string; label: string; items: { href: string; title: string; date: string }[] }[]
+  groups: { href: string; label: string; items: { href: string; title: string; summary: string; date: string }[] }[]
 }
 
 const { groups } = Astro.props
@@ -24,12 +24,13 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
           <p class="panel-meta"><span class="panel-stat">{group.items.length}</span><span>편의 글</span><a href={group.href}>전체 보기</a></p>
           <ol>
             {group.items.map((item) => (
-              <li><a href={item.href} class="post-link"><span class="post-title">{item.title}</span><span class="post-date">{item.date}</span></a></li>
+              <li><a href={item.href} class="post-link"><span class="post-head"><span class="post-title">{item.title}</span><span class="post-date">{item.date}</span></span><span class="post-summary">{item.summary}</span></a></li>
             ))}
           </ol>
         </div>
       </section>
     ))}
+    <span class="sky-name accent-serif" lang="en" aria-hidden="true"></span>
     <span class="tip" aria-hidden="true"></span>
   </nav>
 </div>
@@ -42,19 +43,22 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
   .stars { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; padding: 96px 24px; }
   .group { display: contents; }
   .star-label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid oklch(var(--border)); border-radius: 999px; color: oklch(var(--foreground)); font-size: 15px; white-space: nowrap; }
-  .panel, .back, .tip { display: none; }
+  .panel, .back, .tip, .sky-name { display: none; }
 
   /* With the scene running, each label is pinned next to its star. */
   .is-live .stars { display: block; padding: 0; pointer-events: none; }
-  .is-live .star-label { position: absolute; left: 0; top: 0; min-height: 32px; padding: 0 10px; border: 0; color: oklch(var(--foreground) / 0.62); font-size: 14px; pointer-events: auto; transition: color 160ms ease; }
+  .is-live .star-label { position: absolute; left: 0; top: 0; min-height: 32px; padding: 0 10px; border: 0; color: oklch(var(--foreground) / 0.62); font-size: 14px; pointer-events: auto; transition: color 160ms ease; will-change: transform, opacity; }
   .is-live .star-label:is(:hover, :focus-visible, .is-active) { color: oklch(var(--foreground)); }
   .is-live .tip { display: block; position: absolute; left: 0; top: 0; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: oklch(var(--card) / 0.92); border: 1px solid oklch(var(--brand) / 0.45); color: oklch(var(--foreground)); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 140ms ease; }
   .is-live .tip.is-shown { opacity: 1; }
+  /* The name of the constellation an open star has unfolded into. */
+  .is-live .sky-name { display: block; position: absolute; left: 0; top: 0; color: oklch(var(--foreground) / 0.5); font-size: 1.5rem; line-height: 1; white-space: nowrap; opacity: 0; transition: opacity 500ms ease; }
+  .stage:not([data-selected="-1"]) .sky-name { opacity: 1; transition-delay: 500ms; }
 
   /* A cold wash behind an open star. */
-  .stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(26rem 22rem at 27% 50%, oklch(0.3 0.13 268 / 0.42), transparent 70%), radial-gradient(50rem 30rem at 30% -10%, oklch(0.9 0.02 265 / 0.07), transparent 70%); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
+  .stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(30rem 26rem at 31% 50%, oklch(0.3 0.13 268 / 0.42), transparent 70%), radial-gradient(50rem 30rem at 30% -10%, oklch(0.9 0.02 265 / 0.07), transparent 70%); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
   .stage:not([data-selected="-1"])::before { opacity: 1; }
-  :global(html:not(.dark)) .stage::before { background: radial-gradient(42rem 34rem at 27% 50%, oklch(0.8 0.09 268 / 0.35), transparent 70%); }
+  :global(html:not(.dark)) .stage::before { background: radial-gradient(42rem 34rem at 31% 50%, oklch(0.8 0.09 268 / 0.35), transparent 70%); }
   /* A soft light behind the figure's head; it goes out with the figure. */
   .is-live::after { content: ""; position: absolute; inset: 0; background: radial-gradient(24rem 26rem at 50% 42%, oklch(0.9 0.03 265 / 0.085), transparent 70%); transition: opacity 600ms ease; pointer-events: none; animation: glow-in 2400ms ease 900ms both; }
   .is-live:not([data-selected="-1"])::after { opacity: 0; }
@@ -77,9 +81,11 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
   .panel-meta a:hover { background: oklch(0.8 0.1 270); }
   .panel li:last-child .post-link { border-bottom: 0; }
   .panel ol { margin-top: 28px; list-style: none; border-top: 1px solid oklch(var(--border) / 0.6); }
-  .post-link { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 2px; border-bottom: 1px solid oklch(var(--border) / 0.6); color: oklch(var(--foreground) / 0.86); font-size: 15px; line-height: 1.45; transition: color 140ms ease, padding 140ms ease; }
+  .post-link { display: block; padding: 13px 2px; border-bottom: 1px solid oklch(var(--border) / 0.6); color: oklch(var(--foreground) / 0.86); font-size: 15px; line-height: 1.45; transition: color 140ms ease, padding 140ms ease; }
   .post-link:is(:hover, :focus-visible, .is-active) { color: oklch(var(--brand)); padding-left: 8px; }
+  .post-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
   .post-title { word-break: keep-all; }
+  .post-summary { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: oklch(var(--muted-foreground) / 0.85); font-size: 13px; }
   .post-date { flex-shrink: 0; color: oklch(var(--muted-foreground)); font-size: 13px; font-variant-numeric: tabular-nums; }
 
   @media (max-width: 767px) {
@@ -90,6 +96,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
     .panel h2 { font-size: 1.75rem; }
     .panel ol { margin-top: 18px; }
     .is-live .star-label { font-size: 13px; padding: 0 6px; }
+    .is-live .sky-name { font-size: 1.15rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .panel { animation: none; }
@@ -111,22 +118,22 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
 
   // Zodiac constellations as stick figures, drawn by eye, not from a star catalogue: x right, y up, within -1..1.
   // Star 0 is the brightest one, where the category star goes; lines are pairs of star numbers.
-  type Sky = { stars: number[]; lines: number[]; ends: number[]; total: number }
+  type Sky = { name: string; stars: number[]; lines: number[]; ends: number[]; total: number; low: number; high: number; mid: number }
   const SKIES: Sky[] = [
-    // Virgo, from Spica
-    { stars: [0, -0.55, -0.15, -0.2, -0.3, 0.1, -0.55, 0.15, -0.85, 0.3, 0, 0.3, 0.1, 0.7, 0.3, 0, 0.6, 0.1, 0.9, 0.15, 0.45, -0.75, 0.75, -0.9], lines: [0, 1, 1, 2, 2, 3, 3, 4, 2, 5, 5, 6, 5, 7, 7, 0, 7, 8, 8, 9, 0, 10, 10, 11] },
-    // Libra, from Zubeneschamali
-    { stars: [0, 0.7, -0.45, 0.1, 0.45, 0.15, -0.55, -0.75, 0.6, -0.55, 0.55, -0.85], lines: [0, 1, 0, 2, 1, 2, 1, 3, 2, 4, 4, 5] },
-    // Scorpius, from Antares
-    { stars: [-0.4, 0.25, -0.55, 0.4, -0.85, 0.6, -0.75, 0.85, -0.9, 0.3, -0.25, 0.1, 0, -0.3, 0.05, -0.6, 0.1, -0.85, 0.35, -0.95, 0.65, -0.85, 0.8, -0.6, 0.75, -0.4, 0.6, -0.3], lines: [3, 2, 2, 4, 2, 1, 1, 0, 0, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13] },
-    // Leo, from Regulus
-    { stars: [-0.5, -0.4, -0.55, -0.05, -0.35, 0.25, -0.45, 0.6, -0.75, 0.8, -0.9, 0.6, 0.45, 0.35, 0.9, -0.05, 0.45, -0.1], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 2, 6, 6, 7, 7, 8, 8, 0, 6, 8] },
-    // Gemini, from Pollux
-    { stars: [-0.75, 0.2, -0.6, 0.7, -0.25, 0.6, 0.2, 0.55, 0.65, 0.4, 0.9, 0.45, -0.15, 0, 0.25, -0.15, 0.7, -0.4, 0, -0.45, 0.5, -0.75], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 0, 6, 6, 7, 7, 8, 6, 9, 9, 10] },
-    // Taurus, from Aldebaran
-    { stars: [0, -0.1, -0.15, -0.2, -0.3, -0.35, -0.2, -0.05, -0.05, 0.15, 0.9, 0.2, 0.75, 0.75, -0.65, -0.6, -0.95, -0.5], lines: [0, 1, 1, 2, 2, 3, 3, 4, 0, 5, 4, 6, 2, 7, 7, 8] },
-    // Sagittarius (the teapot), from Kaus Australis
-    { stars: [-0.3, -0.6, -0.35, -0.15, -0.15, 0.35, 0.2, 0.1, 0.55, 0.15, 0.65, -0.25, 0.4, -0.45, -0.7, -0.25], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 0, 6, 3, 1, 3, 7, 1, 7, 0] },
+    // from Spica
+    { name: "Virgo", stars: [0, -0.55, -0.15, -0.2, -0.3, 0.1, -0.55, 0.15, -0.85, 0.3, 0, 0.3, 0.1, 0.7, 0.3, 0, 0.6, 0.1, 0.9, 0.15, 0.45, -0.75, 0.75, -0.9], lines: [0, 1, 1, 2, 2, 3, 3, 4, 2, 5, 5, 6, 5, 7, 7, 0, 7, 8, 8, 9, 0, 10, 10, 11] },
+    // from Zubeneschamali
+    { name: "Libra", stars: [0, 0.7, -0.45, 0.1, 0.45, 0.15, -0.55, -0.75, 0.6, -0.55, 0.55, -0.85], lines: [0, 1, 0, 2, 1, 2, 1, 3, 2, 4, 4, 5] },
+    // from Antares
+    { name: "Scorpius", stars: [-0.4, 0.25, -0.55, 0.4, -0.85, 0.6, -0.75, 0.85, -0.9, 0.3, -0.25, 0.1, 0, -0.3, 0.05, -0.6, 0.1, -0.85, 0.35, -0.95, 0.65, -0.85, 0.8, -0.6, 0.75, -0.4, 0.6, -0.3], lines: [3, 2, 2, 4, 2, 1, 1, 0, 0, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13] },
+    // from Regulus
+    { name: "Leo", stars: [-0.5, -0.4, -0.55, -0.05, -0.35, 0.25, -0.45, 0.6, -0.75, 0.8, -0.9, 0.6, 0.45, 0.35, 0.9, -0.05, 0.45, -0.1], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 2, 6, 6, 7, 7, 8, 8, 0, 6, 8] },
+    // from Pollux
+    { name: "Gemini", stars: [-0.75, 0.2, -0.6, 0.7, -0.25, 0.6, 0.2, 0.55, 0.65, 0.4, 0.9, 0.45, -0.15, 0, 0.25, -0.15, 0.7, -0.4, 0, -0.45, 0.5, -0.75], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 0, 6, 6, 7, 7, 8, 6, 9, 9, 10] },
+    // from Aldebaran
+    { name: "Taurus", stars: [0, -0.1, -0.15, -0.2, -0.3, -0.35, -0.2, -0.05, -0.05, 0.15, 0.9, 0.2, 0.75, 0.75, -0.65, -0.6, -0.95, -0.5], lines: [0, 1, 1, 2, 2, 3, 3, 4, 0, 5, 4, 6, 2, 7, 7, 8] },
+    // the teapot, from Kaus Australis
+    { name: "Sagittarius", stars: [-0.3, -0.6, -0.35, -0.15, -0.15, 0.35, 0.2, 0.1, 0.55, 0.15, 0.65, -0.25, 0.4, -0.45, -0.7, -0.25], lines: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 0, 6, 3, 1, 3, 7, 1, 7, 0] },
   ].map((sky) => {
     // Running length of the lines, so points can be spread evenly along them.
     const ends: number[] = []
@@ -137,7 +144,9 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       total += Math.hypot(sky.stars[to] - sky.stars[from], sky.stars[to + 1] - sky.stars[from + 1])
       ends.push(total)
     }
-    return { ...sky, ends, total }
+    const xs = sky.stars.filter((_, i) => i % 2 === 0)
+    const ys = sky.stars.filter((_, i) => i % 2 === 1)
+    return { ...sky, ends, total, low: Math.min(...ys), high: Math.max(...ys), mid: (Math.min(...xs) + Math.max(...xs)) / 2 }
   })
   const GOLDEN = 2.39996
 
@@ -214,9 +223,10 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
   function init(stage: HTMLElement) {
     const canvas = stage.querySelector("canvas")
     const tip = stage.querySelector<HTMLElement>(".tip")
+    const skyName = stage.querySelector<HTMLElement>(".sky-name")
     const sections = [...stage.querySelectorAll<HTMLElement>(".group")]
     const icon = sampleIcon(stage.dataset.icon ?? "")
-    if (!canvas || !tip || !sections.length || !icon) return
+    if (!canvas || !tip || !skyName || !sections.length || !icon) return
 
     let renderer: WebGLRenderer
     try {
@@ -269,7 +279,8 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
         origin[i * 3 + 2] = (Math.random() - 0.5) * 2
         seed[i * 4 + 1] = (isEdge ? 1.9 + r * 1.6 : 0.9 + r * r * r * 3.2) * (1 - 0.5 * Math.min(loose, 1))
         seed[i * 4 + 2] = 0
-        seed[i * 4 + 3] = Math.random()
+        // The outline gathers first and shows the shape; the inside fills in after it.
+        seed[i * 4 + 3] = isEdge ? Math.random() * 0.25 : 0.4 + Math.random() * 0.6
         // The hat reads a touch blue, like cold light from above.
         tint[i] = py < 190 && Math.random() < 0.55 ? 0.75 : Math.random() < 0.04 ? 1 : 0
       } else {
@@ -293,7 +304,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
     dustGeometry.setAttribute("aTint", new BufferAttribute(tint, 1))
     dustGeometry.setAttribute("aNormal", new BufferAttribute(normal, 3))
     const dustUniforms = {
-      uTime: { value: 0 }, uForm: { value: 0 }, uDim: { value: 1 }, uYaw: { value: 0 }, uPx: { value: dpr },
+      uTime: { value: 0 }, uForm: { value: 0 }, uSweep: { value: 1 }, uDim: { value: 1 }, uYaw: { value: 0 }, uPx: { value: dpr },
       uFig: { value: 1 }, uFigY: { value: 0 }, uCam: { value: [0, 0] }, uInk: { value: ink }, uAccent: { value: accent }, uFar: { value: 1 }, uGain: { value: 1 }, uZoom: { value: 1 },
     }
     const dustMaterial = new ShaderMaterial({
@@ -303,7 +314,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       depthWrite: false,
       vertexShader: `
         attribute vec3 aStart; attribute vec3 aNormal; attribute vec4 aSeed; attribute float aTint;
-        uniform float uTime, uForm, uDim, uYaw, uPx, uFig, uFigY, uFar, uGain, uZoom; uniform vec2 uCam;
+        uniform float uTime, uForm, uSweep, uDim, uYaw, uPx, uFig, uFigY, uFar, uGain, uZoom; uniform vec2 uCam;
         varying float vAlpha; varying float vTint; varying float vBig;
         void main() {
           float far = aSeed.z;
@@ -326,6 +337,9 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
           // A key light, a weak fill from the other side, and a rim.
           float lit = 0.16 + 1.7 * pow(max(dot(n, normalize(vec3(-0.68, 0.58, 0.45))), 0.0), 1.5) + 0.38 * max(dot(n, normalize(vec3(0.6, 0.1, 0.75))), 0.0) + 0.45 * pow(1.0 - abs(n.z), 3.0);
           weight *= lit * mix(0.25, 1.0, step(0.0, n.z));
+          // Once the figure stands, a band of light crosses it from left to right, one time.
+          float band = position.x - mix(-3.6, 3.6, uSweep);
+          weight *= 1.0 + 1.5 * exp(-band * band * 2.6);
           vAlpha = mix(min(twinkle * uDim * (0.3 + 0.7 * f) * weight * uGain, 1.0), mix(twinkle, 1.0, 0.5) * mix(0.85, 0.8 * uFar, step(40.0, aSeed.y)) * mix(1.0, uFar, step(10.0, aSeed.y)), far);
           vTint = aTint;
           vBig = far * step(10.0, aSeed.y);
@@ -423,6 +437,11 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
 
     let width = 0
     let height = 0
+    let pointerX = 0 // -1 at the left edge of the window, 1 at the right
+    let yaw = 0
+    window.addEventListener("pointermove", (event) => {
+      pointerX = (event.clientX / window.innerWidth - 0.5) * 2
+    }, { passive: true })
     let homeHalf = 4.3 // half the visible height when nothing is picked
     let selected = -1
     let hovered: Star | null = null
@@ -472,11 +491,13 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       // Come close, and leave room for the list: to the right on wide screens, below on narrow ones.
       const group = groups[selected]
       goal.half = homeHalf * (wide.matches ? 0.52 : 0.6)
-      goal.x = group.x + (wide.matches ? goal.half * aspect * 0.46 : 0)
+      goal.x = group.x + (wide.matches ? goal.half * aspect * 0.38 : 0)
       goal.y = group.y - (wide.matches ? 0 : goal.half * 0.46)
     }
 
     function resize() {
+      // Setting the same size again would still throw the drawing buffer away, and the observer reports once on its own at the start.
+      if (canvas!.clientWidth === width && canvas!.clientHeight === height) return
       width = canvas!.clientWidth
       height = canvas!.clientHeight
       if (!width || !height) return
@@ -556,12 +577,14 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       const form = 1 - Math.pow(1 - fade(t, 0.35, 3.3), 2)
       dustUniforms.uTime.value = t
       dustUniforms.uForm.value = form
+      dustUniforms.uSweep.value = fade(t, 3.6, 1.5)
       // The figure breathes; it goes dark while a star is open.
       const breath = still ? 1 : 0.84 + 0.16 * Math.sin(t * 0.9)
       dustUniforms.uDim.value += ((picked ? 0.0 : breath) - dustUniforms.uDim.value) * ease(4)
       linkMaterial.opacity += ((picked || !wide.matches ? 0 : 0.2 * fade(t, 2.6, 1.2)) - linkMaterial.opacity) * ease(5)
-      // About three degrees either way: enough to see that it is a solid thing.
-      dustUniforms.uYaw.value = still ? 0 : Math.sin(t * 0.5) * 0.052
+      // It turns after the pointer, about three degrees either way, with a faint sway of its own.
+      yaw += (pointerX * 0.052 - yaw) * ease(3)
+      dustUniforms.uYaw.value = still ? 0 : yaw + Math.sin(t * 0.5) * 0.015
       dustUniforms.uFig.value = figure.scale
       dustUniforms.uFigY.value = figure.y
       dustUniforms.uCam.value[0] = view.x
@@ -573,7 +596,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
         group.open += ((selected === g ? 1 : 0) - group.open) * ease(4.5)
       })
       // How far the posts of an open star spread, in world units.
-      spread = goal.half * (wide.matches ? 0.8 : Math.min(0.5, aspect * 0.86))
+      spread = goal.half * (wide.matches ? 0.92 : Math.min(0.5, aspect * 0.86))
       stars.forEach((star, i) => {
         let size = 0
         let alpha = 0
@@ -588,7 +611,10 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
           alpha = (1 - fade(t, 0.9, 1.4)) * fade(t, 0, 0.3)
         } else {
           const group = groups[star.group]
-          const shown = fade(t, 1.7 + star.group * 0.13, 0.9)
+          // The stars come on one after another: a trail runs out from the figure, and where it ends a star lights up.
+          const start = 2.3 + star.group * 0.33
+          const lit = fade(t, start + 0.7, 0.5)
+          const shown = star.kind === "category" ? lit : fade(t, start + 1.0, 0.7)
           const aside = picked && selected !== star.group ? (wide.matches ? 0.16 : 0) : 1
           // Category stars glow slowly and unevenly: three slow waves that never line up the same way twice.
           const phase = star.group * 1.7 + star.k * 0.9
@@ -600,7 +626,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
             const sky = SKIES[star.group % SKIES.length]
             star.x = group.x + sky.stars[0] * spread * 0.85 * group.open
             star.y = group.y + sky.stars[1] * spread * 0.85 * group.open
-            size = (46 + 104 * group.weight * group.weight) * (1 + 0.25 * star.heat) * (0.86 + 0.14 * pulse) + 90 * group.open * (1 - 0.5 * group.weight)
+            size = (46 + 104 * group.weight * group.weight) * (1 + 0.25 * star.heat) * (0.86 + 0.14 * pulse) * (1 + 1.6 * lit * (1 - lit)) + 90 * group.open * (1 - 0.5 * group.weight)
             alpha = shown * aside * (0.62 + 0.38 * group.weight + 0.3 * star.heat + group.open) * (0.6 + 0.4 * pulse)
             blue = Math.max(group.open * 0.4, star.heat * 0.5)
             ring = 1
@@ -608,13 +634,14 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
             const count = group.posts.length
             const along = Math.sqrt((star.k + 0.5) / count)
             const angle = star.k * GOLDEN + group.bend * 6 + (still ? 0 : t * 0.02)
-            const radius = (0.2 + 0.5 * along) * (0.6 + 0.5 * group.weight)
+            // On narrow screens the little stars keep close, so the name below stays clear of them.
+            const radius = (0.2 + 0.5 * along) * (0.6 + 0.5 * group.weight) * (wide.matches ? 1 : 0.55)
             place(SKIES[star.group % SKIES.length], star.k, count)
             star.x = group.x + Math.cos(angle) * radius * (1 - group.open) + spot[0] * group.open
             star.y = group.y + Math.sin(angle) * radius * (1 - group.open) + spot[1] * group.open
-            size = 8 + 3 * pulse + (38 - 20 * (star.k / group.posts.length) + 8 * hash(star.k * 3.1 + star.group)) * group.open * (wide.matches ? 1 : 0.55) + 16 * star.heat * group.open
+            size = 8 + 3 * pulse + (38 - 20 * (star.k / group.posts.length) + 8 * hash(star.k * 3.1 + star.group)) * group.open * (wide.matches ? 1 : 0.55) + 34 * star.heat * group.open
             alpha = shown * aside * (0.55 + 0.45 * group.open)
-            blue = 0.15 + (hash(star.k * 7.7 + star.group) < 0.3 ? 0.15 : 0.85) * group.open - 0.5 * star.heat
+            blue = 0.15 + (hash(star.k * 7.7 + star.group) < 0.3 ? 0.15 : 0.85) * group.open - 0.9 * star.heat
           } else {
             // A trail from the figure to the star, with a slow pulse running outwards.
             const length = Math.hypot(group.x, group.y - figure.y) || 1
@@ -636,7 +663,7 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
             // The trail to the biggest star is the one blue line on the home view.
             const main = star.group === 0 ? 1 : 0
             size = 5 + 2 * main + 2.5 * run + 3.5 * group.open * (1.2 - 0.6 * reach)
-            alpha = shown * (picked ? (selected === star.group ? 0.9 - 0.3 * reach : 0) : (star.k % 2 || u > 0.9 ? 0 : (0.55 + 0.3 * main + 0.45 * run) * Math.min(1, star.k / 8))) * fade(t, 2.2 + Math.min(u, 1) * 1.2 + star.group * 0.13, 0.5)
+            alpha = (picked ? (selected === star.group ? 0.9 - 0.3 * reach : 0) : (star.k % 2 || u > 0.9 ? 0 : (0.55 + 0.3 * main + 0.45 * run) * Math.min(1, star.k / 8))) * fade(t, start + Math.min(u, 1) * 0.7, 0.3)
             blue = Math.max(run, group.open, main)
           }
         }
@@ -658,11 +685,12 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       for (const group of groups) {
         const label = group.star.link!
         // Opened, only the picked star keeps its name.
-        const shown = picked ? (wide.matches ? group.open : 0) : fade(t, 2.1 + group.star.group * 0.13, 0.8)
-        const gap = 14 + 14 * group.weight * group.weight
+        const shown = picked ? (wide.matches ? group.open : 0) : fade(t, 3.3 + group.star.group * 0.33, 0.6)
+        // Beside the star on wide screens; on narrow ones below it, past its ring of little stars.
+        const gap = wide.matches ? 14 + 14 * group.weight * group.weight : (0.7 * (0.6 + 0.5 * group.weight) * 0.55 * height) / (2 * view.half) + 6
         const onLeft = picked ? false : group.x < 0
         const place = !wide.matches
-          ? `translate(calc(${group.star.px.toFixed(1)}px - 50%), ${(group.star.py + gap - 8).toFixed(1)}px)`
+          ? `translate(calc(${group.star.px.toFixed(1)}px - 50%), ${(group.star.py + gap - 6).toFixed(1)}px)`
           : onLeft
           ? `translate(calc(${(group.star.px - gap).toFixed(1)}px - 100%), calc(${group.star.py.toFixed(1)}px - 50%))`
           : `translate(${(group.star.px + gap).toFixed(1)}px, calc(${group.star.py.toFixed(1)}px - 50%))`
@@ -673,6 +701,14 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
         label.style.transform = place
         label.style.opacity = look.slice(place.length)
         label.style.visibility = shown > 0.02 ? "visible" : "hidden"
+      }
+      if (picked) {
+        // The name sits under the constellation, or over it where the list is below.
+        const sky = SKIES[selected % SKIES.length]
+        const x = toScreenX(groups[selected].x + sky.mid * spread * 0.85)
+        const y = toScreenY(groups[selected].y + (wide.matches ? sky.low : sky.high) * spread * 0.85) + (wide.matches ? 34 : -44)
+        const at = `translate(calc(${x.toFixed(0)}px - 50%), ${y.toFixed(0)}px)`
+        if (skyName!.style.transform !== at) skyName!.style.transform = at
       }
       if (hovered?.kind === "post") {
         const x = Math.min(Math.max(hovered.px, 140), width - 140)
@@ -691,11 +727,14 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
       canvas!.style.cursor = star ? "pointer" : ""
       tip!.classList.toggle("is-shown", star?.kind === "post")
       if (star?.kind === "post") tip!.textContent = star.link?.querySelector(".post-title")?.textContent ?? ""
+      // A star pointed at brings its line of the list into view.
+      if (star?.kind === "post") star.link?.scrollIntoView({ block: "nearest" })
       if (reduced.matches) draw(0)
     }
 
     function select(group: number) {
       selected = group
+      if (group >= 0) skyName!.textContent = SKIES[group % SKIES.length].name
       stage.dataset.selected = String(group)
       groups.forEach((entry, g) => entry.section.classList.toggle("is-open", g === group))
       setHovered(null)
@@ -755,7 +794,10 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
     }
     new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
     new ResizeObserver(resize).observe(canvas)
-    wide.addEventListener("change", resize)
+    wide.addEventListener("change", () => {
+      layout()
+      if (reduced.matches) draw(0)
+    })
     reduced.addEventListener("change", () => {
       cancelAnimationFrame(frame)
       draw(performance.now())
@@ -768,10 +810,15 @@ const iconPath = iconSvg.match(/ d="([^"]+)"/)?.[1] ?? ""
     // Shaders are built and used once before the clock starts, so the intro does not open with a dropped beat.
     renderer.compile(scene, camera)
     renderer.render(scene, camera)
-    if (!reduced.matches) frame = requestAnimationFrame((now) => {
-      last = now
-      draw(now)
-    })
+    // The intro waits until the page has finished loading, so it does not run while the browser is still busy with fonts and scripts.
+    const begin = () => {
+      if (!reduced.matches) frame = requestAnimationFrame((now) => {
+        last = now
+        draw(now)
+      })
+    }
+    if (document.readyState === "complete") begin()
+    else window.addEventListener("load", () => setTimeout(begin, 60), { once: true })
   }
 
   document.querySelectorAll<HTMLElement>("[data-star-map]").forEach(init)

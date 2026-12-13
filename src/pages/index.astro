@@ -10,7 +10,7 @@ const byDate = (a: { data: { date: Date } }, b: { data: { date: Date } }) => b.d
 const posts = (await getCollection("blog")).filter((post) => !post.data.draft).sort(byDate);
 const projects = (await getCollection("projects")).filter((project) => !project.data.draft).sort(byDate);
 const items = (entries: (CollectionEntry<"blog"> | CollectionEntry<"projects">)[]) =>
-  entries.map((entry) => ({ href: `/${entry.collection}/${entry.id}`, title: entry.data.title, date: formatDate(entry.data.date) }));
+  entries.map((entry) => ({ href: `/${entry.collection}/${entry.id}`, title: entry.data.title, summary: entry.data.summary, date: formatDate(entry.data.date) }));
 // One star per blog category, biggest first, and one for the projects.
 const groups = [...new Set(posts.map((post) => post.data.Category))]
   .map((category) => ({ href: categoryHref(category), label: category, items: items(posts.filter((post) => post.data.Category === category)) }))
