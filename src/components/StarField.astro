@@ -1,0 +1,54 @@
+---
+// A still sky behind list pages: drawn at build time, twinkled with CSS, no script.
+interface Props {
+  /** For pages of reading text: no stars behind the text column. */
+  aside?: boolean
+}
+const { aside = false } = Astro.props
+const hash = (n: number) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return s - Math.floor(s)
+}
+const stars = Array.from({ length: 150 }, (_, i) => {
+  return {
+    x: (hash(i) * 100).toFixed(2),
+    y: (hash(i + 300) * 100).toFixed(2),
+    r: 0.4 + hash(i + 600) * 0.7,
+    blue: hash(i + 1200) < 0.12,
+    group: i % 4,
+  }
+})
+---
+
+<svg class:list={["star-field", { aside }]} aria-hidden="true">
+  {[0, 1, 2, 3].map((group) => (
+    <g class={`twinkle-${group}`}>
+      {stars.filter((star) => star.group === group).map((star) => (
+        <circle cx={`${star.x}%`} cy={`${star.y}%`} r={star.r} class:list={{ blue: star.blue }} />
+      ))}
+    </g>
+  ))}
+</svg>
+
+<style>
+  /* Behind the page content, above the page background (main isolates its stacking, see global.css). */
+  .star-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: oklch(var(--foreground)); }
+  /* Wide screens: stars only in the margins beside the text column. */
+  .aside { mask-image: linear-gradient(to right, #000 calc(50% - 480px), transparent calc(50% - 385px), transparent calc(50% + 385px), #000 calc(50% + 480px)); }
+  /* Narrow screens have no margins: stars only around the title, and they scroll away with it. */
+  @media (max-width: 1023px) {
+    .aside { position: absolute; height: 70svh; mask-image: linear-gradient(to bottom, #000 35%, transparent); }
+  }
+  circle { fill: currentColor; opacity: 0.75; }
+  circle.blue { color: oklch(var(--brand)); opacity: 0.95; }
+  /* Light theme: every star is black, the blue ones too. */
+  :global(html:not(.dark)) .star-field circle { color: #000; opacity: 0.8; }
+  g { animation: star-twinkle 11s ease-in-out infinite alternate; }
+  .twinkle-1 { animation-duration: 17s; animation-delay: -5s; }
+  .twinkle-2 { animation-duration: 13s; animation-delay: -9s; }
+  .twinkle-3 { animation-duration: 23s; animation-delay: -2s; }
+  @keyframes star-twinkle { from { opacity: 1; } to { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    g { animation: none; }
+  }
+</style>

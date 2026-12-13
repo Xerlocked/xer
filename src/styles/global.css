@@ -19,6 +19,14 @@
 
   @font-face {
     font-family: "Pretendard";
+    src: url("/fonts/Pretendard-Medium.woff") format("woff");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Pretendard";
     src: url("/fonts/Pretendard-Bold.woff") format("woff");
     font-weight: 700;
     font-style: normal;
@@ -261,11 +269,33 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 header:not(.scrolled),
+html.dark header:not(.scrolled) {
+  @apply bg-transparent border-transparent;
+}
+
 header.scrolled,
-html.dark header:not(.scrolled),
 html.dark header.scrolled {
-  @apply bg-background/95 border-border;
-  transition: none;
+  @apply bg-background/85 border-border backdrop-blur-md;
+  --tw-saturate: none;
+}
+
+/* Cross-page fade without a client router. */
+@view-transition {
+  navigation: auto;
+}
+
+/* Faint light at the top of every page, shared with the landing scene. */
+main {
+  background-image: radial-gradient(64rem 30rem at 72% -8rem, oklch(var(--brand) / 0.04), transparent 70%);
+  background-repeat: no-repeat;
+  isolation: isolate; /* lets a page put a backdrop behind its content with z-index: -1 */
+}
+
+.accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 :is(a, button, input, summary):focus-visible {
@@ -300,19 +330,19 @@ button:disabled {
   }
 
   .ui-card {
-    @apply rounded-lg border border-border bg-card text-muted-foreground shadow-sm;
+    @apply rounded-lg border border-border/40 bg-card text-muted-foreground;
   }
 
   .ui-card:hover {
-    @apply border-ring/50;
+    @apply border-foreground/60 bg-muted;
   }
 
   .ui-badge {
-    @apply inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground;
+    @apply inline-flex items-center rounded border border-border bg-transparent px-1.5 py-0.5 text-[11px] text-muted-foreground;
   }
 
   .ui-input {
-    @apply h-10 w-full rounded-md border border-input bg-background px-10 text-sm text-foreground shadow-sm placeholder:text-muted-foreground;
+    @apply h-10 w-full rounded-md border border-border bg-background px-10 text-sm text-foreground shadow-sm placeholder:text-muted-foreground;
   }
 }
 
@@ -351,7 +381,22 @@ html.dark article :not(pre) > code {
 }
 
 .ui-card {
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+}
+
+/* Dark theme: every boxed surface is the same plain black (--card), a touch lighter than the page, with a faint white edge. */
+.dark :is(.ui-card, .ui-button, .ui-input, .ui-badge, .custom-code-wrapper) {
+  background-color: oklch(var(--card));
+  border-color: oklch(1 0 0 / 0.1);
+}
+
+.dark .custom-code-header {
+  border-color: oklch(1 0 0 / 0.1);
+}
+
+.dark :is(.ui-card, .ui-button):hover {
+  background-color: oklch(0.17 0 0);
+  border-color: oklch(1 0 0 / 0.3);
 }
 
 .ui-button,
@@ -367,7 +412,7 @@ html.dark article :not(pre) > code {
 @media (hover: hover) and (pointer: fine) {
   .ui-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 8px 24px oklch(var(--foreground) / 0.08);
+    box-shadow: 0 0 28px oklch(var(--brand) / 0.12);
   }
 
   :is(.ui-button, .ui-icon-button, .chase-button):hover:not(:disabled) {

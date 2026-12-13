@@ -189,7 +189,7 @@ export default function SearchCollection({ entry_name, data, tags, categories, s
         <div class="flex flex-col">
           {/* Info Bar */}
           <div id="post-list-top" class='flex flex-wrap items-center justify-between gap-2 mb-4 scroll-mt-24'>
-            <div class="text-xs tabular-nums">
+            <div class="text-xs tabular-nums text-muted-foreground">
               전체 {data.length}개 | 선택됨 {collection().length}개
             </div>
             <button onClick={toggleDescending} class='ui-button stroke-current'>
